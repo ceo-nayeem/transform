@@ -5704,8 +5704,8 @@ body.gl-lock{overflow:hidden}
         <div class="admin-sb-item" id="adminNav-content" onclick="adminNav('content')">▤ <span class="lbl">Content</span></div>
         <div class="admin-sb-item" id="adminNav-payments" onclick="adminNav('payments')">৳ <span class="lbl">Payments</span><span class="lock-tag" id="adminPayCountTag" style="display:none">0</span></div>
         <div class="admin-sb-item" id="adminNav-coupons" onclick="adminNav('coupons')">✦ <span class="lbl">Coupons</span></div>
-        <div class="admin-sb-item" id="adminNav-ingredients" onclick="adminNav('ingredients')">◍ <span class="lbl">Ingredient Library</span></div>
-        <div class="admin-sb-item" id="adminNav-workouts" onclick="adminNav('workouts')">⊞ <span class="lbl">Workout Library</span></div>
+        <div class="admin-sb-item" id="adminNav-diet" onclick="adminNav('diet')">◍ <span class="lbl">Diet</span></div>
+        <div class="admin-sb-item" id="adminNav-workout" onclick="adminNav('workout')">⊞ <span class="lbl">Workout</span></div>
         <div class="admin-sb-item" id="adminNav-images" onclick="adminNav('images')">▣ <span class="lbl">Images</span></div>
         <div class="admin-sb-item" id="adminNav-agents" onclick="adminNav('agents')">◎ <span class="lbl">Marketing Agents</span></div>
         <div class="admin-sb-item" id="adminNav-trash" onclick="adminNav('trash')">🗑 <span class="lbl">Trash</span><span class="lock-tag" id="adminTrashCountTag" style="display:none">0</span></div>
@@ -6704,6 +6704,8 @@ function loginSuccess(id, docId, silent) {
   loadGlobalIngredients();
   try { if (window.IMGX) IMGX.load(); } catch (e) {}
   loadGlobalWorkouts();
+  try { if (typeof loadGlobalMeals === 'function') loadGlobalMeals(); } catch (e) {}
+  try { if (typeof loadGlobalWkConfig === 'function') loadGlobalWkConfig(); } catch (e) {}
   if (typeof loadEntitlement === 'function') loadEntitlement();
   if (!silent) toast('Welcome back, ' + (S.cfg.name || id) + '!');
   trackEvent('login');
@@ -18883,10 +18885,10 @@ ADM_H['cp.trash'] = async function(ids) {
 async function admTrashDoc(force) {
   if (ADM_TRASH && !force) return ADM_TRASH;
   var s = await window._fsGetDoc(window._fsDoc(window._db, 'admin', 'trash')), d = s.exists() ? s.data() : {};
-  ADM_TRASH = { ingredients: Array.isArray(d.ingredients) ? d.ingredients : [], workouts: Array.isArray(d.workouts) ? d.workouts : [], content: Array.isArray(d.content) ? d.content : [] };
+  ADM_TRASH = { ingredients: Array.isArray(d.ingredients) ? d.ingredients : [], workouts: Array.isArray(d.workouts) ? d.workouts : [], content: Array.isArray(d.content) ? d.content : [], meals: Array.isArray(d.meals) ? d.meals : [] };
   return ADM_TRASH;
 }
-async function admTrashSave() { await window._fsSetDoc(window._fsDoc(window._db, 'admin', 'trash'), { ingredients: ADM_TRASH.ingredients, workouts: ADM_TRASH.workouts, content: ADM_TRASH.content, updatedAt: admNowIso() }); }
+async function admTrashSave() { await window._fsSetDoc(window._fsDoc(window._db, 'admin', 'trash'), { ingredients: ADM_TRASH.ingredients, workouts: ADM_TRASH.workouts, content: ADM_TRASH.content, meals: ADM_TRASH.meals || [], updatedAt: admNowIso() }); }
 ADM_ACT.ing = [{ k: 'csv', l: '⭳ CSV' }, { k: 'trash', l: '🗑 Move to Trash', c: 'danger' }];
 ADM_ACT.wk = [{ k: 'trash', l: '🗑 Move to Trash', c: 'danger' }];
 ADM_H['ing.csv'] = function(ids) {
@@ -18917,7 +18919,7 @@ ADM_H['wk.trash'] = function(ids) { return admLibTrash('wk', ids); };
 
 // ---------- TRASH SECTION ----------
 var ADM_TR_TYPE = 'all', ADM_TR_ITEMS = [];
-var ADM_TR_META = { user: ['◔', 'User'], pay: ['৳', 'Payment'], cp: ['✦', 'Coupon'], ing: ['◍', 'Ingredient'], wk: ['⊞', 'Workout'], ct: ['▤', 'Content item'] };
+var ADM_TR_META = { user: ['◔', 'User'], pay: ['৳', 'Payment'], cp: ['✦', 'Coupon'], ing: ['◍', 'Ingredient'], wk: ['⊞', 'Workout'], ml: ['◍', 'Meal'], ct: ['▤', 'Content item'] };
 ADM_ACT.trash = [{ k: 'restore', l: '↩ Restore', c: 'ok' }, { k: 'purge', l: '✕ Delete forever', c: 'danger' }];
 async function loadAdminTrash(force) {
   var body = admEl('adminTrashBody'); if (!body) return;
@@ -18936,6 +18938,7 @@ async function loadAdminTrash(force) {
   try { var t = await admTrashDoc(force);
     t.ingredients.forEach(function(i){ items.push({ key: 'ing:' + i.id, type: 'ing', id: i.id, label: i.name, sub: 'per ' + i.baseWeight + i.unit + ' · ' + i.cal + ' cal', at: i._at, raw: i }); });
     t.workouts.forEach(function(i){ items.push({ key: 'wk:' + i.id, type: 'wk', id: i.id, label: i.n, sub: ((WK_TYPES[i.t] || {}).label || i.t) + ' · ' + (i.m || []).join(', '), at: i._at, raw: i }); });
+    (t.meals || []).forEach(function(i){ items.push({ key: 'ml:' + i.id, type: 'ml', id: i.id, label: i.name, sub: (i.type || 'Meal') + ' · ' + (i.kcal || 0) + ' kcal', at: i._at, raw: i }); });
     t.content.forEach(function(i){ items.push({ key: 'ct:' + i.id, type: 'ct', id: i.id, label: i._label || i.id, sub: i._tab || '', at: i._at, raw: i }); });
   } catch (e) { notes.push('libraries'); }
   items.sort(function(a, b){ return new Date(b.at || 0) - new Date(a.at || 0); });
@@ -18974,6 +18977,8 @@ async function admRestoreItem(it) {
     if (isIng) { if (!ADMIN_ING_CACHE) await loadAdminIngredients(true); if (ADMIN_ING_CACHE.some(function(x){ return x.name.toLowerCase() === raw.name.toLowerCase(); })) raw.name += ' (restored)'; ADMIN_ING_CACHE.push(_ingClean(raw)); if (!(await adminIngPersist('INGREDIENT_RESTORED', raw.id, null, raw))) { ADMIN_ING_CACHE.pop(); throw new Error('save failed'); } }
     else { if (!ADMIN_WK_CACHE) await loadAdminWorkouts(true); ADMIN_WK_CACHE.push(raw); if (!(await adminWkPersist('WORKOUT_RESTORED', raw.id, null, raw))) { ADMIN_WK_CACHE.pop(); throw new Error('save failed'); } }
     t[key] = t[key].filter(function(x){ return x.id !== it.id; });
+  } else if (it.type === 'ml') {
+    var tm = await admTrashDoc(); await adMealRestore(it.raw); tm.meals = (tm.meals || []).filter(function(x){ return x.id !== it.id; });
   } else if (it.type === 'ct') {
     var tc = await admTrashDoc(), rawc = Object.assign({}, it.raw), tab = rawc._tab_key || 'exercises'; ['_at', '_by', '_tab', '_tab_key', '_label'].forEach(function(k){ delete rawc[k]; });
     if (!ADMIN_CONTENT_CACHE) await loadAdminContent(true);
@@ -18993,7 +18998,7 @@ async function admPurgeItem(it) {
   else if (it.type === 'cp') {
     var c = cpFind(it.id), b = window._fsWriteBatch(db);
     b.delete(window._fsDoc(db, 'coupons', it.id)); b.delete(window._fsDoc(db, 'couponPub', it.id)); if (c && c.ownerKey) b.delete(window._fsDoc(db, 'couponOwners', c.ownerKey)); await b.commit();
-  } else { var t = await admTrashDoc(), key = it.type === 'ing' ? 'ingredients' : (it.type === 'ct' ? 'content' : 'workouts'); t[key] = t[key].filter(function(x){ return x.id !== it.id; }); }
+  } else { var t = await admTrashDoc(), key = it.type === 'ing' ? 'ingredients' : (it.type === 'ct' ? 'content' : (it.type === 'ml' ? 'meals' : 'workouts')); t[key] = (t[key] || []).filter(function(x){ return x.id !== it.id; }); }
 }
 async function admTrashFinish(kind, n, hasLib) {
   if (hasLib) { try { await admTrashSave(); } catch (e) { console.error(e); toast('Could not update the trash list'); } }
@@ -19007,7 +19012,7 @@ async function admTrashMany(kind, items) {
     var ok = await admConfirm({ title: '✕ Delete ' + items.length + ' item' + (items.length > 1 ? 's' : '') + ' forever', body: 'This <b>cannot be undone</b>.' + (hasUsers ? ' For users, <b>all their data</b> (meals, workouts, habits, goals, health logs) is erased too — if they sign in again they start fresh.' : ''), typed: items.length > 1 || hasUsers ? 'DELETE' : null, ok: 'Delete forever', danger: true });
     if (!ok) return;
   }
-  var hasLib = items.some(function(i){ return i.type === 'ing' || i.type === 'wk' || i.type === 'ct'; });
+  var hasLib = items.some(function(i){ return i.type === 'ing' || i.type === 'wk' || i.type === 'ct' || i.type === 'ml'; });
   var r = await admRun(kind === 'purge' ? 'Deleting forever' : 'Restoring', items.map(function(i){ return i.key; }), function(k){ var it = admTrashItem(k); return kind === 'purge' ? admPurgeItem(it) : admRestoreItem(it); }, hasLib ? 1 : 3);
   admLog(kind === 'purge' ? 'TRASH_PURGED' : 'TRASH_RESTORED', 'trash', items.map(function(i){ return i.key; }));
   admClear('trash'); await admTrashFinish(kind, r.ok, hasLib);
@@ -19026,7 +19031,7 @@ function admTrashTagUpdate() {
   var n = (ADMIN_USERS_TRASH || []).length
     + (ADMIN_PAY_CACHE || []).filter(function(r){ return r.trashed; }).length
     + ((CP && CP.rows) || []).filter(function(c){ return c.trashed; }).length
-    + (ADM_TRASH ? ADM_TRASH.ingredients.length + ADM_TRASH.workouts.length + ADM_TRASH.content.length : 0);
+    + (ADM_TRASH ? ADM_TRASH.ingredients.length + ADM_TRASH.workouts.length + ADM_TRASH.content.length + (ADM_TRASH.meals || []).length : 0);
   var tag = admEl('adminTrashCountTag'); if (tag) { tag.textContent = n; tag.style.display = n ? '' : 'none'; }
 }
 function admUsersCsvAll() { ADM_H['users.csv']((ADMIN_USERS_CACHE || []).map(function(u){ return u.docId; })); }
@@ -20808,6 +20813,7 @@ body.lb-lock #ai-fab{display:none !important}
   function forLogged(m) {
     var s = sget(), n = String(m && m.name || '').toLowerCase();
     if (s && s.mealLibrary) { for (var i = 0; i < s.mealLibrary.length; i++) { var l = s.mealLibrary[i]; if (String(l.name || '').toLowerCase() === n) return forMeal(l); } }
+    var g = window.GLOBAL_MEALS || []; for (var j = 0; j < g.length; j++) { if (String(g[j].name || '').toLowerCase() === n) return forMeal(g[j]); }
     return forMeal(m);
   }
   function hydrate(root) {
@@ -20886,13 +20892,39 @@ body.lb-lock #ai-fab{display:none !important}
   /* =================================================================
      3. MEAL / INGREDIENT MODELS
      ================================================================= */
-  function mealById(id) { var s = sget(); if (!s || !s.mealLibrary) return null; id = String(id); for (var i = 0; i < s.mealLibrary.length; i++) if (String(s.mealLibrary[i].id) === id) return s.mealLibrary[i]; return null; }
+  function mealById(id) {
+    var s = sget(), i; id = String(id);
+    if (s && s.mealLibrary) { for (i = 0; i < s.mealLibrary.length; i++) if (String(s.mealLibrary[i].id) === id) return s.mealLibrary[i]; }
+    var g = window.GLOBAL_MEALS || []; for (i = 0; i < g.length; i++) if (String(g[i].id) === id) return g[i];
+    return null;
+  }
   function ingById(id) {
     var s = sget(); id = String(id); var i, a;
     if (s && s.ingredientLibrary) { for (i = 0; i < s.ingredientLibrary.length; i++) if (String(s.ingredientLibrary[i].id) === id) return s.ingredientLibrary[i]; }
     try { a = GLOBAL_INGREDIENTS; for (i = 0; i < a.length; i++) if (String(a[i].id) === id) return a[i]; } catch (e) { }
     return null;
   }
+
+  /* ---- MAIN (shared) meals: Firestore global/mealLibrary — managed in Admin → Diet, read-only for users ---- */
+  window.GLOBAL_MEALS = window.GLOBAL_MEALS || [];
+  function normMain(i) {
+    var ings = Array.isArray(i.ingredients) ? i.ingredients : [];
+    return { id: 'gm_' + String(i.id), name: String(i.name || ''), type: TYPES.indexOf(i.type) >= 0 ? i.type : 'Lunch', kcal: num(i.kcal), protein: num(i.protein), carbs: num(i.carbs),
+      fat: num(i.fat), fiber: num(i.fiber), omega3: num(i.omega3), notes: String(i.notes || ''), img: clean(i.img), ingredients: ings, _global: true };
+  }
+  window._setGlobalMeals = function (items) {
+    window.GLOBAL_MEALS = (Array.isArray(items) ? items : []).map(normMain).filter(function (m) { return m.name; });
+    try { refreshAll(); } catch (e) { }
+  };
+  window.loadGlobalMeals = async function () {
+    try {
+      var snap = await window._fsGetDoc(window._fsDoc(window._db, 'global', 'mealLibrary'));
+      window._setGlobalMeals(snap.exists() ? snap.data().items : []);
+    } catch (e) { console.warn('Main meal library unavailable:', e && e.message); window._setGlobalMeals([]); }
+  };
+  function mainMeals() { return window.GLOBAL_MEALS || []; }
+  // main meals the user already copied (their copy carries from = main id) are hidden in the merged "All" view
+  function copiedSet() { var s = sget(), o = {}; ((s && s.mealLibrary) || []).forEach(function (m) { if (m.from) o[m.from] = 1; }); return o; }
 
   /* =================================================================
      4. DOM RESTRUCTURE (one-time) — keeps every original id the app logic relies on
@@ -20910,7 +20942,7 @@ body.lb-lock #ai-fab{display:none !important}
     pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/></svg>'
   };
   var NUTS = [['k', 'Calories'], ['p', 'Protein'], ['c', 'Carbs'], ['f', 'Fat'], ['b', 'Fiber'], ['o', 'Omega-3']];
-  var UI = { favAll: false, ingScope: 'all', ingLimit: 40, mealLimit: 24, nutOpen: false, nut: ['k', 'p', 'c', 'f', 'b'] };
+  var UI = { favAll: false, ingScope: 'all', mealScope: 'all', ingLimit: 40, mealLimit: 24, nutOpen: false, nut: ['k', 'p', 'c', 'f', 'b'] };
   try { var _n = JSON.parse(localStorage.getItem('fitos_lb_nut') || 'null'); if (_n && _n.length) UI.nut = _n.filter(function (x) { return NUTS.some(function (n) { return n[0] === x; }); }); } catch (e) { }
   var builtM = false, builtI = false;
 
@@ -20932,8 +20964,10 @@ body.lb-lock #ai-fab{display:none !important}
     row.parentNode.insertBefore(top, row);
     wrapSearch(inp); $('lbSearchSlot').appendChild(inp.parentNode);
     row.style.display = 'none';
+    var scp = document.createElement('div'); scp.className = 'lb-chips lb-scope'; scp.id = 'lbScope'; scp.style.display = 'none';
+    top.parentNode.insertBefore(scp, top.nextSibling);
     var chips = document.createElement('div'); chips.className = 'lb-chips'; chips.id = 'lbTypes';
-    top.parentNode.insertBefore(chips, top.nextSibling);
+    scp.parentNode.insertBefore(chips, scp.nextSibling);
     var sum = document.createElement('div'); sum.className = 'lb-sum'; sum.id = 'lbSum';
     chips.parentNode.insertBefore(sum, chips.nextSibling);
     // old section header "SAVED MEALS"
@@ -20946,9 +20980,6 @@ body.lb-lock #ai-fab{display:none !important}
       cs.innerHTML = '<div class="lb-cbd" onclick="lbCloseCreate()"></div><div class="lb-cp"><div class="lb-ch"><b>New meal</b><button type="button" class="lb-x" onclick="lbCloseCreate()" aria-label="Close">' + ICON.close + '</button></div><div class="lb-cb"></div></div>';
       document.body.appendChild(cs); var body = cs.querySelector('.lb-cb');
       addHead.style.display = 'none'; body.appendChild(box);
-      var ig = document.createElement('div'); ig.className = 'inp-group'; ig.style.marginBottom = '10px';
-      ig.innerHTML = '<div class="inp-label">Image link (optional)</div><input class="inp" id="mla-img" type="url" placeholder="Paste an image link — or leave blank" autocomplete="off"/>';
-      var notes = $('mla-notes'); if (notes) notes.parentNode.parentNode.insertBefore(ig, notes.parentNode);
     }
   }
   function buildIngs() {
@@ -20971,9 +21002,6 @@ body.lb-lock #ai-fab{display:none !important}
       var cs = document.createElement('div'); cs.className = 'lb-create'; cs.id = 'ilCreate';
       cs.innerHTML = '<div class="lb-cbd" onclick="lbCloseCreate()"></div><div class="lb-cp"><div class="lb-ch"><b>New ingredient</b><button type="button" class="lb-x" onclick="lbCloseCreate()" aria-label="Close">' + ICON.close + '</button></div><div class="lb-cb"></div></div>';
       document.body.appendChild(cs); addHead.style.display = 'none'; cs.querySelector('.lb-cb').appendChild(box);
-      var ig = document.createElement('div'); ig.className = 'inp-group'; ig.style.marginBottom = '10px';
-      ig.innerHTML = '<div class="inp-label">Image link (optional)</div><input class="inp" id="il-img" type="url" placeholder="Paste an image link — or leave blank" autocomplete="off"/>';
-      var btn = box.querySelector('button.btn.full'); if (btn) box.insertBefore(ig, btn);
     }
   }
   window.lbOpenCreate = function (kind) {
@@ -20993,8 +21021,8 @@ body.lb-lock #ai-fab{display:none !important}
   function mealRow(m) {
     var id = esc(m.id);
     return '<div class="lb-row" onclick="lbOpenMeal(\'' + id + '\')" role="button" tabindex="0"><div class="lb-th">' + im(forMeal(m), '', m.name) + '</div>'
-      + '<div class="lb-rt"><b>' + esc(m.name) + '</b><span class="lb-l2"><em>' + rd(m.kcal) + ' kcal</em>' + dots(m.protein, m.carbs, m.fat) + '</span></div>'
-      + '<button type="button" class="lb-fv' + (m.fav ? ' on' : '') + '" onclick="event.stopPropagation();lbFav(\'' + id + '\')" aria-label="Favorite">' + ICON.heart + '</button>'
+      + '<div class="lb-rt"><b>' + esc(m.name) + (m._global ? ' <span class="lb-tag">MAIN</span>' : '') + '</b><span class="lb-l2"><em>' + rd(m.kcal) + ' kcal</em>' + dots(m.protein, m.carbs, m.fat) + '</span></div>'
+      + (m._global ? '' : '<button type="button" class="lb-fv' + (m.fav ? ' on' : '') + '" onclick="event.stopPropagation();lbFav(\'' + id + '\')" aria-label="Favorite">' + ICON.heart + '</button>')
       + '<button type="button" class="lb-plus" onclick="event.stopPropagation();lbLogMeal(\'' + id + '\')" aria-label="Log this meal">' + ICON.plus + '</button></div>';
   }
   function nutPills(m) {
@@ -21007,7 +21035,7 @@ body.lb-lock #ai-fab{display:none !important}
   function mealCard(m) {
     var id = esc(m.id);
     return '<div class="lb-card" onclick="lbOpenMeal(\'' + id + '\')" role="button" tabindex="0"><div class="lb-cimg">' + im(forMeal(m), '', m.name)
-      + '<button type="button" class="lb-fv' + (m.fav ? ' on' : '') + '" onclick="event.stopPropagation();lbFav(\'' + id + '\')" aria-label="Favorite">' + ICON.heart + '</button></div>'
+      + (m._global ? '<span class="dw-tag">MAIN</span>' : '<button type="button" class="lb-fv' + (m.fav ? ' on' : '') + '" onclick="event.stopPropagation();lbFav(\'' + id + '\')" aria-label="Favorite">' + ICON.heart + '</button>') + '</div>'
       + '<div class="lb-cm"><b>' + esc(m.name) + '</b>' + nutPills(m) + '</div>'
       + '<button type="button" class="lb-cplus" onclick="event.stopPropagation();lbLogMeal(\'' + id + '\')" aria-label="Log this meal">' + ICON.plus + '</button></div>';
   }
@@ -21027,13 +21055,20 @@ body.lb-lock #ai-fab{display:none !important}
   window.renderMealLibrary = function () {
     var s = sget(); if (!s) return; if (!s.mealLibrary) s.mealLibrary = [];
     buildMeals();
-    var lib = s.mealLibrary, total = lib.length;
+    var lib = s.mealLibrary, total = lib.length, main = mainMeals();
     var cats = {}; lib.forEach(function (m) { cats[m.type] = 1; });
     var avgCal = total ? rd(lib.reduce(function (a, m) { return a + (m.kcal || 0); }, 0) / total) : 0;
     var avgPro = total ? rd(lib.reduce(function (a, m) { return a + (m.protein || 0); }, 0) / total) : 0;
     var set = function (id, v) { var e = $(id); if (e) e.textContent = v; };
-    set('ml-total', total); set('ml-cats', Object.keys(cats).length); set('ml-avgcal', avgCal); set('ml-avgpro', avgPro + 'g'); set('mlBadge', total);
-    var sum = $('lbSum'); if (sum) sum.innerHTML = total ? '<span><b>' + total + '</b> saved · avg <b>' + avgCal + '</b> kcal · <b>' + avgPro + '</b> g protein</span>' + nutPicker() : '';
+    set('ml-total', total); set('ml-cats', Object.keys(cats).length); set('ml-avgcal', avgCal); set('ml-avgpro', avgPro + 'g'); set('mlBadge', total + main.length);
+    var sum = $('lbSum');
+    if (sum) sum.innerHTML = (total || main.length) ? '<span>' + (total ? '<b>' + total + '</b> of yours' : 'No meals of your own yet') + (main.length ? ' · <b>' + main.length + '</b> main' : '') + (total ? ' · avg <b>' + avgCal + '</b> kcal · <b>' + avgPro + '</b> g protein' : '') + '</span>' + nutPicker() : '';
+    var sc = UI.mealScope; if (!main.length || ['all', 'mine', 'main'].indexOf(sc) < 0) sc = 'all';
+    var scEl = $('lbScope');
+    if (scEl) {
+      scEl.style.display = main.length ? '' : 'none';
+      scEl.innerHTML = main.length ? [['all', 'All'], ['mine', 'My meals (' + total + ')'], ['main', 'Main meals (' + main.length + ')']].map(function (x) { return '<button type="button" class="lb-chip' + (sc === x[0] ? ' on' : '') + '" onclick="lbMealScope(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') : '';
+    }
     var q = (($('ml-search') || {}).value || '').toLowerCase().trim(), f = ($('ml-filter') || {}).value || '';
     var chips = $('lbTypes');
     if (chips) {
@@ -21041,31 +21076,48 @@ body.lb-lock #ai-fab{display:none !important}
       chips.innerHTML = all.map(function (t) { return '<button type="button" class="lb-chip' + (f === t ? ' on' : '') + '" onclick="lbType(\'' + t + '\')">' + (t || 'All') + '</button>'; }).join('');
     }
     var list = $('mlList'); if (!list) return;
-    if (!total) { list.innerHTML = emptyBlock('empty.meals', 'No meals saved yet', 'Save a meal once, then log it again in one tap.', '<button type="button" class="lb-act pri" onclick="lbOpenCreate(\'meal\')">' + ICON.plus + '<span>Create your first meal</span></button>'); return; }
-    var flt = lib.filter(function (m) { return (!q || String(m.name || '').toLowerCase().indexOf(q) >= 0 || String(m.notes || '').toLowerCase().indexOf(q) >= 0) && (!f || m.type === f); });
+    if (!total && !main.length) { list.innerHTML = emptyBlock('empty.meals', 'No meals saved yet', 'Save a meal once, then log it again in one tap.', '<button type="button" class="lb-act pri" onclick="lbOpenCreate(\'meal\')">' + ICON.plus + '<span>Create your first meal</span></button>'); return; }
+    function match(m) { return (!q || String(m.name || '').toLowerCase().indexOf(q) >= 0 || String(m.notes || '').toLowerCase().indexOf(q) >= 0) && (!f || m.type === f); }
+    var copied = copiedSet();
+    var showMine = sc !== 'main', showMain = sc !== 'mine';
+    var mineF = showMine ? lib.filter(match) : [];
+    var mainF = showMain ? main.filter(match).filter(function (m) { return sc === 'main' || !copied[m.id]; }) : [];
     var h = '';
     if (q || f) {
-      h += '<div class="lb-h"><b>Results</b><span>' + flt.length + '</span></div>';
-      h += flt.length ? '<div class="lb-grid">' + flt.map(mealCard).join('') + '</div>' : '<div class="lb-none">No meals match.</div>';
+      var res = mineF.concat(mainF);
+      h += '<div class="lb-h"><b>Results</b><span>' + res.length + '</span></div>';
+      h += res.length ? '<div class="lb-grid">' + res.map(mealCard).join('') + '</div>' : '<div class="lb-none">No meals match.</div>';
       list.innerHTML = h; return;
     }
-    var favs = lib.filter(function (m) { return m.fav; });
-    h += '<div class="lb-h"><b>Favorites</b>' + (favs.length > 4 ? '<button type="button" onclick="lbToggleFav()">' + (UI.favAll ? 'Show less' : 'See all') + '</button>' : '') + '</div>';
-    h += favs.length ? '<div class="lb-grid">' + (UI.favAll ? favs : favs.slice(0, 4)).map(mealCard).join('') + '</div>'
-      : '<div class="lb-favempty">' + im(slot('empty.favs') || WHITE, 'e', '') + '<span>Tap the <i>♥</i> on a meal to keep your go-to meals here.</span></div>';
-    var logged = lib.filter(function (m) { return m.lastLogged; }).sort(function (a, b) { return b.lastLogged - a.lastLogged; }).slice(0, 5), rtitle = 'Recent meals';
-    if (!logged.length) { logged = lib.slice().sort(function (a, b) { return num(b.id) - num(a.id); }).slice(0, 4); rtitle = 'Recently added'; }
-    h += '<div class="lb-h"><b>' + rtitle + '</b></div><div class="lb-grid">' + logged.slice(0, 4).map(mealCard).join('') + '</div>';
-    var shown = flt.slice(0, UI.mealLimit);
-    h += '<div class="lb-h"><b>All meals</b><span>' + total + '</span></div><div class="lb-grid">' + shown.map(mealCard).join('') + '</div>';
-    if (flt.length > shown.length) h += '<button type="button" class="lb-more" onclick="UI_more(\'meal\')">Show more (' + (flt.length - shown.length) + ')</button>';
+    if (showMine && sc !== 'main') {
+      var favs = lib.filter(function (m) { return m.fav; });
+      h += '<div class="lb-h"><b>Favorites</b>' + (favs.length > 4 ? '<button type="button" onclick="lbToggleFav()">' + (UI.favAll ? 'Show less' : 'See all') + '</button>' : '') + '</div>';
+      h += favs.length ? '<div class="lb-grid">' + (UI.favAll ? favs : favs.slice(0, 4)).map(mealCard).join('') + '</div>'
+        : '<div class="lb-favempty">' + im(slot('empty.favs') || WHITE, 'e', '') + '<span>Tap the <i>♥</i> on a meal to keep your go-to meals here.</span></div>';
+      var logged = lib.filter(function (m) { return m.lastLogged; }).sort(function (a, b) { return b.lastLogged - a.lastLogged; }).slice(0, 5), rtitle = 'Recent meals';
+      if (!logged.length) { logged = lib.slice().sort(function (a, b) { return num(b.id) - num(a.id); }).slice(0, 4); rtitle = 'Recently added'; }
+      if (logged.length) h += '<div class="lb-h"><b>' + rtitle + '</b></div><div class="lb-grid">' + logged.slice(0, 4).map(mealCard).join('') + '</div>';
+    }
+    var left = UI.mealLimit, more = 0;
+    if (showMine) {
+      h += '<div class="lb-h"><b>' + (main.length ? 'My meals' : 'All meals') + '</b><span>' + total + '</span></div>';
+      if (!total) h += '<div class="lb-none">Nothing of your own yet — tap <b>New meal</b>, or copy a main meal and make it yours.</div>';
+      else { var a1 = mineF.slice(0, left); left -= a1.length; more += mineF.length - a1.length; h += '<div class="lb-grid">' + a1.map(mealCard).join('') + '</div>'; }
+    }
+    if (showMain && main.length) {
+      h += '<div class="lb-h"><b>Main meals</b><span>' + mainF.length + ' · shared, read-only</span></div>';
+      if (!mainF.length) h += '<div class="lb-none">' + (sc === 'all' ? 'You have already customised every main meal.' : 'No main meals.') + '</div>';
+      else { var a2 = mainF.slice(0, Math.max(left, 0)); more += mainF.length - a2.length; h += '<div class="lb-grid">' + a2.map(mealCard).join('') + '</div>'; }
+    }
+    if (more > 0) h += '<button type="button" class="lb-more" onclick="UI_more(\'meal\')">Show more (' + more + ')</button>';
     list.innerHTML = h;
   };
+  window.lbMealScope = function (k) { UI.mealScope = k; UI.mealLimit = 24; renderMealLibrary(); };
   window.UI_more = function (k) { if (k === 'meal') { UI.mealLimit += 24; renderMealLibrary(); } else { UI.ingLimit += 40; renderIngredientLibrary(); } };
   window.lbType = function (t) { var s = $('ml-filter'); if (s) s.value = t; renderMealLibrary(); };
   window.lbToggleFav = function () { UI.favAll = !UI.favAll; renderMealLibrary(); };
   window.lbFav = function (id) {
-    var m = mealById(id); if (!m) return;
+    var m = mealById(id); if (!m || m._global) return;
     m.fav = !m.fav; sav(); renderMealLibrary();
     if (LB && LB.kind === 'meal' && String(LB.id) === String(id)) lbRefresh();
     tst(m.fav ? '♥ Added to favorites' : 'Removed from favorites');
@@ -21180,7 +21232,7 @@ body.lb-lock #ai-fab{display:none !important}
     if (!LB) return null;
     if (LB.kind === 'meal') {
       var m = mealById(LB.id); if (!m) return null;
-      return { kind: 'meal', raw: m, name: m.name, img: forMeal(m), k: num(m.kcal), p: num(m.protein), c: num(m.carbs), f: num(m.fat), fb: num(m.fiber), type: m.type, ings: m.ingredients || [], notes: m.notes || '', fav: !!m.fav, own: true };
+      return { kind: 'meal', raw: m, name: m.name, img: forMeal(m), k: num(m.kcal), p: num(m.protein), c: num(m.carbs), f: num(m.fat), fb: num(m.fiber), type: m.type, ings: m.ingredients || [], notes: m.notes || '', fav: !!m.fav, own: !m._global, main: !!m._global };
     }
     var i = ingById(LB.id); if (!i) return null;
     var bw = i.baseWeight || 100, amt = LB.amt > 0 ? LB.amt : bw, r = amt / bw;
@@ -21188,7 +21240,7 @@ body.lb-lock #ai-fab{display:none !important}
   }
   function bodyHTML(M) {
     var h = '<button type="button" class="lb-ib l" onclick="lbClose()" aria-label="Back">' + ICON.back + '</button>'
-      + (M.kind === 'meal' ? '<button type="button" class="lb-ib r fv' + (M.fav ? ' on' : '') + '" onclick="lbFav(\'' + esc(LB.id) + '\')" aria-label="Favorite">' + ICON.heart + '</button>' : '')
+      + (M.kind === 'meal' && !M.main ? '<button type="button" class="lb-ib r fv' + (M.fav ? ' on' : '') + '" onclick="lbFav(\'' + esc(LB.id) + '\')" aria-label="Favorite">' + ICON.heart + '</button>' : '')
       + '<div class="lb-hero">' + im(M.img, 'lb-hi', M.name) + '</div>'
       + '<div class="lb-head"><h2 class="lb-title">' + esc(M.name) + (M.main ? ' <span class="lb-tag">MAIN</span>' : '') + '</h2></div>'
       + '<div class="lb-scroll"><div class="lb-body">';
@@ -21205,11 +21257,9 @@ body.lb-lock #ai-fab{display:none !important}
       if (M.notes) h += '<div class="lb-hd">Notes</div><div class="lb-note">' + esc(M.notes) + '</div>';
     }
     h += '<div class="lb-hd">Micros &amp; insights</div><div class="lb-ins"><div class="lb-mini"><span><i style="background:' + COL.p + '"></i>Protein <b id="lbmp">' + r1(M.p) + 'g</b></span><span><i style="background:' + COL.c + '"></i>Carbs <b id="lbmc">' + r1(M.c) + 'g</b></span><span><i style="background:' + COL.f + '"></i>Fat <b id="lbmf">' + r1(M.f) + 'g</b></span><span><i style="background:var(--t2)"></i>Fiber <b id="lbmb">' + r1(M.fb) + 'g</b></span></div><p id="lbInsT">' + insightsFor(M.k, M.p, M.c, M.f, M.fb) + '</p><small>Auto-generated from the macros.</small></div>';
-    if (M.own) {
-      h += '<details class="lb-imgedit"><summary>' + ICON.pen + 'Change image</summary><div class="lb-imgrow"><input id="lbImgIn" type="url" class="inp" placeholder="Paste an image link (https://…)" value="' + esc(M.raw.img || '') + '" autocomplete="off"><button type="button" class="lb-tb" onclick="lbImgSave()">Save</button><button type="button" class="lb-tb" onclick="lbImgClear()">Use default</button></div><small>Direct image link, or a Google Drive / Dropbox / GitHub share link. Leave empty to use the default picture.</small></details>';
-    }
     h += '</div></div><div class="lb-foot">';
-    if (M.kind === 'meal') h += '<button type="button" class="lb-fb del" onclick="lbDel()" aria-label="Delete meal">' + ICON.trash + '</button><button type="button" class="lb-fb pri" onclick="lbLogCur()">Log meal</button>';
+    if (M.kind === 'meal' && M.main) h += '<button type="button" class="lb-fb" onclick="lbCopyCur()">Customize</button><button type="button" class="lb-fb pri" onclick="lbLogCur()">Log meal</button>';
+    else if (M.kind === 'meal') h += '<button type="button" class="lb-fb del" onclick="lbDel()" aria-label="Delete meal">' + ICON.trash + '</button><button type="button" class="lb-fb pri" onclick="lbLogCur()">Log meal</button>';
     else if (M.main) h += '<button type="button" class="lb-fb" onclick="lbCopyCur()">Copy to my library</button><button type="button" class="lb-fb pri" onclick="lbLogCur()">Log ingredient</button>';
     else h += '<button type="button" class="lb-fb del" onclick="lbDel()" aria-label="Delete ingredient">' + ICON.trash + '</button><button type="button" class="lb-fb" onclick="lbEditCur()">Edit values</button><button type="button" class="lb-fb pri" onclick="lbLogCur()">Log ingredient</button>';
     h += '</div>';
@@ -21252,19 +21302,29 @@ body.lb-lock #ai-fab{display:none !important}
     var M = model(); if (!M) return; var step = M.base >= 50 ? 10 : 1; var n = Math.max(0, M.amt + d * step);
     LB.amt = n; var inp = $('lbAmt'); if (inp) inp.value = r1(n); lbAmtIn(n);
   };
-  window.lbImgSave = function () {
-    var M = model(); if (!M || !M.own) return; var v = (($('lbImgIn') || {}).value || '').trim();
-    if (v && !clean(v)) { tst('That link does not look like an image link'); return; }
-    M.raw.img = v ? clean(v) : ''; if (!M.raw.img) delete M.raw.img; sav(); refreshAll(); tst(v ? 'Image updated' : 'Using the default image');
-  };
-  window.lbImgClear = function () { var i = $('lbImgIn'); if (i) i.value = ''; lbImgSave(); };
   window.lbDel = function () {
     if (!LB) return; var s = sget();
     if (LB.kind === 'meal') { var idx = s.mealLibrary.indexOf(mealById(LB.id)); if (idx < 0) return; var n = s.mealLibrary.length; deleteLibraryMeal(idx); if (s.mealLibrary.length < n) lbClose(); }
     else { var it = ingById(LB.id); if (!it || it._global) return; var c = s.ingredientLibrary.length; deleteIngredientFromLibrary(it.id); if (s.ingredientLibrary.length < c) lbClose(); }
   };
   window.lbEditCur = function () { if (!LB) return; var id = LB.id; lbClose(); setTimeout(function () { try { openIngredientEdit(isNaN(+id) ? id : +id); var e = $('il-edit-' + id); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) { } }, 120); };
-  window.lbCopyCur = function () { if (!LB) return; ilCopyGlobal(String(LB.id)); };
+  window.lbCopyCur = function () {
+    if (!LB) return;
+    if (LB.kind === 'meal') { var c = lbCopyMeal(String(LB.id)); if (c) { lbClose(); setTimeout(function () { lbOpenMeal(c.id); }, 320); } return; }
+    ilCopyGlobal(String(LB.id));
+  };
+  // "Customize": the user gets their own editable copy of a main meal (the main meal itself never changes)
+  window.lbCopyMeal = function (gid) {
+    var g = mainMeals().filter(function (m) { return String(m.id) === String(gid); })[0], s = sget(); if (!g || !s) return null;
+    if (!s.mealLibrary) s.mealLibrary = [];
+    var ex = s.mealLibrary.filter(function (m) { return m.from === g.id; })[0];
+    if (ex) { tst('You already have your own copy'); return ex; }
+    var nm = g.name; while (s.mealLibrary.some(function (m) { return String(m.name).toLowerCase() === nm.toLowerCase(); })) nm += ' (mine)';
+    var c = { id: Date.now(), name: nm, type: g.type, kcal: g.kcal, protein: g.protein, carbs: g.carbs, fat: g.fat, fiber: g.fiber, omega3: g.omega3, notes: g.notes, ingredients: JSON.parse(JSON.stringify(g.ingredients || [])), from: g.id, savedAt: new Date().toLocaleDateString() };
+    if (g.img) c.img = g.img;
+    s.mealLibrary.push(c); sav(); try { renderMealLibrary(); } catch (e) { } tst('Copied “' + g.name + '” — it is yours to customise now');
+    return c;
+  };
   window.lbLogCur = function () {
     var M = model(); if (!M) return;
     if (M.kind === 'meal') { logLibraryMealById(M.raw.id); return; }
@@ -21388,6 +21448,20 @@ body.lb-lock #ai-fab{display:none !important}
     } catch (e) { }
     return r;
   };
+
+  var _llm = window.logLibraryMealById;
+  window.logLibraryMealById = function (id) {
+    var g = mainMeals().filter(function (m) { return String(m.id) === String(id); })[0];
+    if (!g) return _llm.apply(this, arguments);
+    showMealTypeModal(g, function (chosenType) {
+      var now = new Date(), day = getDay((typeof ntrDate !== 'undefined' && ntrDate) || S.today);
+      day.meals.push({ name: g.name, type: chosenType, time: ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2), kcal: g.kcal, protein: g.protein, carbs: g.carbs, fat: g.fat, fiber: g.fiber, omega3: g.omega3 || 0, notes: g.notes, ingredients: JSON.parse(JSON.stringify(g.ingredients || [])) });
+      try { sortMealsByType(day.meals); } catch (e) { }
+      sav(); try { renderNutrition(); } catch (e) { } tst('✅ ' + g.name + ' logged as ' + chosenType + '!');
+    });
+  };
+  // exposed for the Admin → Diet screens, so the backend uses exactly the same cards, rings and tags as the app
+  window.LBX = { im: im, ICON: ICON, ringsHTML: ringsHTML, tagsFor: tagsFor, insightsFor: insightsFor, nutPills: nutPills, dots: dots, TYPES: TYPES, clean: clean, WHITE: WHITE };
 
   /* =================================================================
      11. INIT
@@ -22872,7 +22946,16 @@ html:root body .dw-erf input{height:34px !important;border-radius:11px !importan
   /* ---- unified search + recents ---- */
   function allIngs() { try { return getAllIngredients(); } catch (e) { var s = sget(); return (s && s.ingredientLibrary) || []; } }
   function findIng(id) { var a = allIngs(); id = String(id); for (var i = 0; i < a.length; i++) if (String(a[i].id) === id) return a[i]; return null; }
-  function findMeal(id) { var s = sget(); id = String(id); var a = (s && s.mealLibrary) || []; for (var i = 0; i < a.length; i++) if (String(a[i].id) === id) return a[i]; return null; }
+  function findMeal(id) {
+    var s = sget(), a = (s && s.mealLibrary) || [], i; id = String(id);
+    for (i = 0; i < a.length; i++) if (String(a[i].id) === id) return a[i];
+    a = window.GLOBAL_MEALS || []; for (i = 0; i < a.length; i++) if (String(a[i].id) === id) return a[i];
+    return null;
+  }
+  function mealPool() {
+    var s = sget(), lib = (s && s.mealLibrary) || [], cp = {}; lib.forEach(function (m) { if (m.from) cp[m.from] = 1; });
+    return lib.concat((window.GLOBAL_MEALS || []).filter(function (m) { return !cp[m.id]; }));
+  }
   function rowMeal(m) {
     var id = esc(m.id);
     return '<div class="lb-row dt-r" onclick="lbOpenMeal(\'' + id + '\')" role="button" tabindex="0"><div class="lb-th">' + im(IX.forMeal(m), '', m.name) + '</div><div class="lb-rt"><b>' + esc(m.name) + '</b><span class="lb-l2"><em>' + rd(num(m.kcal)) + ' kcal</em>' + dots(num(m.protein), num(m.carbs), num(m.fat)) + '</span></div>'
@@ -22891,16 +22974,17 @@ html:root body .dw-erf input{height:34px !important;border-radius:11px !importan
   function renderRes() {
     var box = $('dtRes'); if (!box) return;
     var s = sget(); if (!s) return;
-    var q = String(DT.q || '').toLowerCase().trim(), lib = s.mealLibrary || [], h = '';
+    var q = String(DT.q || '').toLowerCase().trim(), lib = s.mealLibrary || [], main = window.GLOBAL_MEALS || [], h = '';
     if (!q) {
       var rec = lib.filter(function (m) { return m.lastLogged; }).sort(function (a, b) { return b.lastLogged - a.lastLogged; }).slice(0, 8), title = 'Recent';
       if (!rec.length) { rec = lib.filter(function (m) { return m.fav; }).slice(0, 8); title = 'Favorites'; }
       if (!rec.length) { rec = lib.slice(-8).reverse(); title = 'Your meals'; }
+      if (!rec.length) { rec = main.slice(0, 8); title = 'Main meals'; }
       if (rec.length) h = '<div class="dt-rh"><b>' + title + '</b><button type="button" onclick="switchLibraryTab(\'meallibrary\')">All meals →</button></div><div class="dt-rec">' + rec.map(miniMeal).join('') + '</div>';
       else h = '<div class="dt-rnone">Save meals in <b>Meals</b> or <b>Ingredients</b> and they appear here for one-tap adding.<br><button type="button" class="lb-chip on" onclick="switchLibraryTab(\'ingredientlibrary\')">Browse ingredients</button></div>';
       box.innerHTML = h; return;
     }
-    var ms = lib.filter(function (m) { return String(m.name || '').toLowerCase().indexOf(q) >= 0 || String(m.notes || '').toLowerCase().indexOf(q) >= 0; }).slice(0, 6);
+    var ms = mealPool().filter(function (m) { return String(m.name || '').toLowerCase().indexOf(q) >= 0 || String(m.notes || '').toLowerCase().indexOf(q) >= 0; }).slice(0, 6);
     var is = allIngs().filter(function (i) { return String(i.name || '').toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
     if (ms.length) h += '<div class="dt-rh"><b>Meals</b><span>' + ms.length + '</span></div><div class="lb-rows">' + ms.map(rowMeal).join('') + '</div>';
     if (is.length) h += '<div class="dt-rh"><b>Ingredients</b><span>' + is.length + '</span></div><div class="lb-rows">' + is.map(rowIng).join('') + '</div>';
@@ -23100,16 +23184,45 @@ html:root body .dw-erf input{height:34px !important;border-radius:11px !importan
   var DEF_PLAN = ['b:push', 'b:pull', 'b:legs', 'b:core', 'b:upper', 'b:full', ''];   // Mon … Sun
   var DAYN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+  /* ---- Admin-controlled content: Firestore global/workoutConfig { routines|null, plan|null, over{} } ----
+     routines : the main (default) routines — replaces the built-in six when the owner saves their own list
+     plan     : the default weekly plan new users start with (users who never changed theirs follow it)
+     over     : per built-in exercise {img, d, hide} — owner can give it an image / a better guide, or hide it       */
+  var WKX = { routines: null, plan: null, over: {} };
+  window.WKX = WKX;
+  function wkxClean(d) {
+    d = d || {}; var o = { routines: null, plan: null, over: {} };
+    if (Array.isArray(d.routines)) o.routines = d.routines.filter(function (r) { return r && r.id && r.name && Array.isArray(r.items); });
+    if (d.plan && Array.isArray(d.plan.days) && d.plan.days.length === 7) o.plan = { auto: d.plan.auto !== false, days: d.plan.days.map(function (x) { return typeof x === 'string' ? x : ''; }) };
+    if (d.over && typeof d.over === 'object') Object.keys(d.over).forEach(function (k) { var v = d.over[k] || {}, c = {}; if (IX && IX.clean(v.img)) c.img = IX.clean(v.img); if (v.d) c.d = String(v.d).slice(0, 400); if (v.hide) c.hide = true; if (Object.keys(c).length) o.over[k] = c; });
+    return o;
+  }
+  window._setWkConfig = function (d) {
+    var o = wkxClean(d); WKX.routines = o.routines; WKX.plan = o.plan; WKX.over = o.over; _defCache = null;
+    try { if (typeof wkView !== 'undefined' && $('page-workout') && $('page-workout').classList.contains('active')) renderWorkout(); } catch (e) { }
+  };
+  window.loadGlobalWkConfig = async function () {
+    try {
+      var snap = await window._fsGetDoc(window._fsDoc(window._db, 'global', 'workoutConfig'));
+      window._setWkConfig(snap.exists() ? snap.data() : null);
+    } catch (e) { console.warn('Workout config unavailable:', e && e.message); window._setWkConfig(null); }
+  };
+
   function wkBuiltIns() { try { return WK_LIB; } catch (e) { return []; } }
   function tplByName(n) { n = String(n || '').toLowerCase(); var a = wkTplAll(), i; for (i = 0; i < a.length; i++) if (String(a[i].n).toLowerCase() === n) return a[i]; return null; }
   function itemFromTpl(t) { return wkCleanItem(wkTplToEx(t)); }
   var _defCache = null;
+  function builtinRoutines() {
+    var lib = wkBuiltIns(), by = {}; lib.forEach(function (t) { by[t.n.toLowerCase()] = t; });
+    return DEF_ROUT.map(function (r) { return { ref: 'b:' + r.key, key: r.key, name: r.name, note: r.note, builtin: true, items: r.items.map(function (n) { var t = by[n.toLowerCase()]; return t ? itemFromTpl(t) : null; }).filter(Boolean) }; });
+  }
   function defaultRoutines() {
     if (_defCache) return _defCache;
-    var lib = wkBuiltIns(), by = {}; lib.forEach(function (t) { by[t.n.toLowerCase()] = t; });
-    _defCache = DEF_ROUT.map(function (r) { return { ref: 'b:' + r.key, key: r.key, name: r.name, note: r.note, builtin: true, items: r.items.map(function (n) { var t = by[n.toLowerCase()]; return t ? itemFromTpl(t) : null; }).filter(Boolean) }; });
+    if (WKX.routines) _defCache = WKX.routines.map(function (r) { return { ref: 'b:' + r.id, key: r.id, name: r.name, note: r.note || '', builtin: true, items: JSON.parse(JSON.stringify(r.items)) }; });
+    else _defCache = builtinRoutines();
     return _defCache;
   }
+  function defPlan() { return (WKX.plan && WKX.plan.days) ? WKX.plan.days.slice() : DEF_PLAN.slice(); }
   function customRoutines() { var s = sget(); if (!s) return []; return (typeof wkRoutines === 'function' ? wkRoutines() : (s.wkRoutines || [])).map(function (r) { return { ref: 'u:' + r.id, id: r.id, name: r.name, note: r.from ? 'Your version of ' + ((defaultRoutines().filter(function (d) { return d.key === r.from; })[0] || {}).name || 'a default') : '', from: r.from || '', builtin: false, items: r.items || [] }; }); }
   function allRoutines() { return defaultRoutines().concat(customRoutines()); }
   function getRoutine(ref) {
@@ -23119,9 +23232,11 @@ html:root body .dw-erf input{height:34px !important;border-radius:11px !importan
     return null;
   }
   function plan() {
-    var s = sget(); if (!s) return { auto: true, days: DEF_PLAN.slice() };
+    var s = sget(); if (!s) return { auto: true, days: defPlan() };
     var p = s.wkPlan;
-    if (!p || !Array.isArray(p.days) || p.days.length !== 7) { p = s.wkPlan = { auto: p && p.auto === false ? false : true, days: (p && Array.isArray(p.days) && p.days.length === 7) ? p.days : DEF_PLAN.slice() }; }
+    if (!p || !Array.isArray(p.days) || p.days.length !== 7) { p = s.wkPlan = { auto: p && p.auto === false ? false : (WKX.plan ? WKX.plan.auto !== false : true), days: defPlan(), def: true }; }
+    // a plan the user never changed keeps following the default (so the owner's weekly plan reaches everyone)
+    else if (p.def === true || (p.def === undefined && JSON.stringify(p.days) === JSON.stringify(DEF_PLAN))) { p.def = true; p.days = defPlan(); }
     return p;
   }
   function dayIdx(d) { var g = new Date(d + 'T12:00:00').getDay(); return (g + 6) % 7; }
@@ -23144,7 +23259,17 @@ html:root body .dw-erf input{height:34px !important;border-radius:11px !importan
     return s.wkCustom.map(function (c) { return { key: 'c' + c.id, g: c.g, n: c.n, t: c.t, m: c.m || [c.g], p: c.p || [], d: c.d || '', img: c.img || '', custom: true, from: c.from || '', cid: c.id }; });
   }
   var _tplAll = window.wkTplAll;
-  window.wkTplAll = function () { return _tplAll.apply(this, arguments).concat(customTpls()); };
+  window.wkTplAll = function () {
+    var base = _tplAll.apply(this, arguments), ov = WKX.over || {}, gl = {}, out = [], i, t, o;
+    try { (GLOBAL_WK || []).forEach(function (g) { gl['g' + g.id] = g; }); } catch (e) { }
+    for (i = 0; i < base.length; i++) {
+      t = base[i];
+      if (t.key.charAt(0) === 'b') { o = ov[t.key]; if (o) { if (o.hide) continue; t = Object.assign({}, t); if (o.img) t.img = o.img; if (o.d) t.d = o.d; } }
+      else if (gl[t.key] && gl[t.key].img) t = Object.assign({}, t, { img: gl[t.key].img });
+      out.push(t);
+    }
+    return out.concat(customTpls());
+  };
   // the old template / routine popups now live on the page itself
   window.wkOpenTemplates = function (tab) { try { wkSetView(tab === 'routines' ? 'plan' : 'library'); } catch (e) { } };
 
@@ -23356,10 +23481,9 @@ html:root body .dw-erf input{height:34px !important;border-radius:11px !importan
       + '<div class="inp-group"><div class="inp-label">Also trains</div><div class="lb-chips">' + WK_PARTS.map(function (p) { return '<button type="button" class="lb-chip' + (X.m.indexOf(p) >= 0 ? ' on' : '') + '" onclick="xeMus(\'' + p + '\')">' + p + '</button>'; }).join('') + '</div></div>'
       + '<div class="dw-three">' + [0, 1, 2].map(function (i) { if (!lb[i]) return '<div></div>'; return '<div class="inp-group"><div class="inp-label">' + lb[i] + '</div><input class="inp" id="xe-p' + i + '" type="text" value="' + esc(X.p[i] == null ? '' : X.p[i]) + '"></div>'; }).join('') + '</div>'
       + '<div class="inp-group"><div class="inp-label">How to do it (optional)</div><textarea class="inp" id="xe-d" rows="3" maxlength="400">' + esc(X.d) + '</textarea></div>'
-      + '<div class="inp-group"><div class="inp-label">Image link (optional)</div><input class="inp" id="xe-i" type="url" value="' + esc(X.img) + '" placeholder="Paste an image link — or leave blank"></div></div>';
     dwOpen(sheetHTML(X.id ? 'Edit exercise' : (X.from ? 'Customize exercise' : 'New exercise'), body, '<button type="button" class="wk-btn primary" onclick="xeSave()">SAVE</button><button type="button" class="wk-btn" onclick="dwClose(1)">CANCEL</button>', 1), 1);
   }
-  function xeRead() { var g = function (id) { return ($(id) || {}).value; }; if (!XE) return; if ($('xe-n')) { XE.n = g('xe-n') || ''; XE.d = g('xe-d') || ''; XE.img = g('xe-i') || ''; XE.p = [0, 1, 2].map(function (i) { var v = g('xe-p' + i); return (v == null || v === '') ? XE.p[i] : v; }); } }
+  function xeRead() { var g = function (id) { return ($(id) || {}).value; }; if (!XE) return; if ($('xe-n')) { XE.n = g('xe-n') || ''; XE.d = g('xe-d') || ''; XE.p = [0, 1, 2].map(function (i) { var v = g('xe-p' + i); return (v == null || v === '') ? XE.p[i] : v; }); } }
   window.xeSet = function (k, v) {
     xeRead(); XE[k] = v;
     if (k === 't') { var def = { strength: [4, '8-10', 90], bodyweight: [3, '12', 60], timed: [3, 45, 45], interval: [6, 30, 30], cardio: [30, 'Moderate'], flex: [10] }; XE.p = def[v] || [3, '10', 60]; }
@@ -23424,7 +23548,7 @@ html:root body .dw-erf input{height:34px !important;border-radius:11px !importan
   }
   window.dwAuto = function (on) { plan().auto = !!on; sav(); tst(on ? 'Auto-load on — today’s routine opens ready' : 'Auto-load off'); };
   window.dwPlanSet = function (i, ref) {
-    var p = plan(); p.days[i] = ref || ''; var s = sget(); if (s.wkAuto && DAYN && i === dayIdx(s.today)) delete s.wkAuto[s.today];   // let today re-evaluate
+    var p = plan(); p.days[i] = ref || ''; p.def = false; var s = sget(); if (s.wkAuto && DAYN && i === dayIdx(s.today)) delete s.wkAuto[s.today];   // let today re-evaluate
     sav(); renderPlan();
   };
   window.dwCopyDay = function (d) { var l = wkEx(d); wkInsertItems(l.map(wkCleanItem), wkDate); sav(); try { wkRefreshAll(); } catch (e) { } tst('Copied ' + l.length + ' exercises'); wkSetView('session'); };
@@ -23437,7 +23561,7 @@ html:root body .dw-erf input{height:34px !important;border-radius:11px !importan
     var r = getRoutine(ref); if (!r || r.builtin) return; var s = sget();
     if (!confirm(r.from ? 'Reset “' + r.name + '” back to the default?' : 'Delete routine “' + r.name + '”?')) return;
     s.wkRoutines = wkRoutines().filter(function (x) { return x.id !== r.id; });
-    var p = plan(); p.days = p.days.map(function (x) { return x === ref ? (r.from ? 'b:' + r.from : '') : x; });
+    var p = plan(); p.def = false; p.days = p.days.map(function (x) { return x === ref ? (r.from ? 'b:' + r.from : '') : x; });
     sav(); renderPlan(); tst(r.from ? 'Back to the default routine' : 'Routine deleted');
   };
 
@@ -23474,11 +23598,13 @@ html:root body .dw-erf input{height:34px !important;border-radius:11px !importan
     if (R.id) { var ix = rs.findIndex(function (x) { return x.id === R.id; }); if (ix >= 0) rs[ix] = Object.assign({}, rs[ix], { name: nm, items: R.items, savedAt: new Date().toISOString() }); }
     else {
       var rec = { id: wkId(), name: nm, items: R.items, savedAt: new Date().toISOString() }; if (R.from) rec.from = R.from; rs.push(rec);
-      if (R.builtin && R.ref) { var p = plan(); p.days = p.days.map(function (x) { return x === R.ref ? 'u:' + rec.id : x; }); }
+      if (R.builtin && R.ref) { var p = plan(); p.def = false; p.days = p.days.map(function (x) { return x === R.ref ? 'u:' + rec.id : x; }); }
     }
     if (s.wkAuto) delete s.wkAuto[s.today];
     sav(); RE = null; dwClose(1); try { wkRefreshAll(); } catch (e) { } if (wkView === 'plan') renderPlan(); else renderWorkout(); tst('Routine saved');
   };
+
+  window.DWX = { builtinRoutines: builtinRoutines, itemFromTpl: itemFromTpl, estMin: estMin, partsOf: partsOf, art: art, DAYN: DAYN, DEF_PLAN: DEF_PLAN, pillsFor: pillsFor, I: I, planDefault: defPlan, plan: plan, routines: allRoutines, clearCache: function () { _defCache = null; } };
 
   /* ---------- refresh hooks (image settings changed, data refreshed from another device) ---------- */
   window.dwRefresh = function () { try { if (typeof wkView !== 'undefined' && (wkView === 'library' || wkView === 'plan')) renderWorkout(); } catch (e) { } try { if (DT.built && $('page-library') && $('page-library').classList.contains('active')) renderNutrition(); } catch (e) { } };
@@ -23488,6 +23614,960 @@ html:root body .dw-erf input{height:34px !important;border-radius:11px !importan
     try { dtBuild(); } catch (e) { console.warn('dtBuild', e); }
     try { dwBuildWk(); dwBuildSidebar(); } catch (e) { console.warn('dwBuild', e); }
   }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+</script>
+<style id="ad-css">
+/* =====================================================================
+   FIT//OS — Admin → Diet + Workout (v19)
+   Re-uses the app's own card / sheet / ring classes (lib.css, dw.css) so the backend
+   looks and measures exactly like what users see. Only the admin-specific bits live here.
+   ===================================================================== */
+.toast{z-index:100200 !important}
+
+/* ---------- page header + tabs ---------- */
+#adminShellOverlay .ad-wrap{color:var(--t);padding-bottom:40px}
+.ad-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:0 0 16px}
+.ad-hd h2{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--t);line-height:1.1}
+.ad-hd p{margin:6px 0 0;max-width:660px;font-size:13.5px;line-height:1.55;color:var(--t2)}
+.ad-hd p b{color:var(--t)}
+.ad-seg{display:inline-flex;gap:4px;padding:4px;margin:0 0 16px;max-width:100%;overflow-x:auto;border-radius:99px;background:var(--ds-chip);border:1px solid var(--glass-border);scrollbar-width:none}
+.ad-seg::-webkit-scrollbar{display:none}
+.ad-seg button{flex:none;height:38px;padding:0 18px;border:0;border-radius:99px;background:transparent;color:var(--t2);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.ad-seg button em{font-style:normal;font-size:11px;font-weight:800;opacity:.7;margin-left:5px}
+.ad-seg button:hover{color:var(--t)}
+.ad-seg button.on{background:var(--g);color:var(--ds-ink-on-accent);box-shadow:0 8px 18px -10px color-mix(in srgb,var(--g) 80%,transparent)}
+.ad-tools{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ad-tools .lb-sort{margin-left:0}
+.ad-scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.ad-scroll::-webkit-scrollbar{display:none}
+.ad-scroll .lb-chip{flex:none}
+.ad-cnt{font-size:12px;font-weight:700;color:var(--t2);margin-left:6px}
+.ad-empty{margin-top:8px}
+
+/* ---------- card grid: same 4:3 image, same proportions as the app — columns adapt to the admin sidebar ---------- */
+.ad-wrap .lb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:720px){.ad-wrap .lb-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media(min-width:1180px){.ad-wrap .lb-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ad-card{outline:0}
+.ad-card:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 35%,transparent)}
+.ad-card.ad-hidden{opacity:.55}
+.ad-cb{position:absolute;top:8px;right:8px;z-index:3;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#adminShellOverlay .ad-cb .adm-cb{width:17px;height:17px}
+.ad-no{position:absolute;left:8px;bottom:8px;z-index:2;font-size:10px;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:99px;background:rgba(255,169,77,.92);color:#2a1700}
+.ad-card .dw-tag{top:8px;left:8px}
+
+/* ---------- editor overlay (same sheet as the app's detail view, above the admin shell) ---------- */
+.ad-ov{z-index:100060}
+.ad-ov.l2{z-index:100070}
+.ad-ov .lb-sheet{font-family:inherit}
+.ad-pv{position:absolute;left:14px;bottom:12px;z-index:3;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ad-top{flex:none;height:calc(58px + env(safe-area-inset-top,0px))}
+.ad-ov .lb-ib.l{left:14px}
+.ad-title{display:block;width:100%;margin:0;padding:0;border:0;background:transparent;color:var(--t);font:inherit;font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.2;outline:0;border-radius:8px}
+.ad-title::placeholder{color:var(--t2);opacity:.7}
+input.ad-title:focus{box-shadow:0 2px 0 0 var(--g)}
+.ad-title.ro{font-size:24px}
+.ad-ph{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) 18px 12px}
+.ad-ph b{font-size:20px;font-weight:800;color:var(--t)}
+.ad-note{margin:2px 0 14px;padding:12px 14px;border-radius:16px;font-size:12.5px;line-height:1.55;color:var(--t2);background:color-mix(in srgb,var(--g) 9%,transparent);border:1px solid color-mix(in srgb,var(--g) 28%,transparent)}
+.ad-note b{color:var(--t)}
+.ad-fact{padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--glass-border);font-size:13.5px;color:var(--t2);margin-bottom:12px}
+.ad-fact b{color:var(--t)}
+
+/* ---------- form fields (inside the editor sheet) ---------- */
+.ad-f{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.ad-f>label{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--t2)}
+.ad-f>label em{font-style:normal;text-transform:none;letter-spacing:0;font-weight:600;opacity:.8}
+.ad-f small{font-size:11.5px;line-height:1.5;color:var(--t2)}
+.ad-f small b{color:var(--t)}
+.ad-row{display:flex;align-items:center;gap:8px}
+.ad-row .inp{flex:1;min-width:0}
+.ad-state{min-height:16px;font-weight:700}
+.ad-state.ok{color:var(--g)}
+.ad-state.bad{color:var(--red,#ff5d73)}
+.ad-ov .inp,.ad-ov select.inp,.ad-ov textarea.inp{width:100%;min-width:0;box-sizing:border-box;height:48px;padding:0 14px;border-radius:15px;border:1px solid var(--glass-border-hi,var(--glass-border));background:var(--glass-bg);color:var(--t);font:inherit;font-size:15px;font-weight:600;outline:0;transition:border-color .15s,box-shadow .15s}
+.ad-ov .inp:focus{border-color:var(--g);box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 18%,transparent)}
+.ad-ov textarea.inp,.ad-ov .ad-ta{height:auto;min-height:92px;padding:12px 14px;line-height:1.5;resize:vertical}
+.ad-ov .lb-search .inp{height:100%;border:0;box-shadow:none;background:transparent;padding:0}
+.ad-nut{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 10px}
+.ad-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ad-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ad-n{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ad-n>span{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--t2)}
+.ad-n>div{position:relative;display:flex;align-items:center}
+.ad-n>div .inp{padding-right:42px}
+.ad-n>div u{position:absolute;right:13px;text-decoration:none;font-size:12px;font-weight:700;color:var(--t2);pointer-events:none}
+.ad-n>div .inp:disabled{opacity:.7;background:var(--ds-chip)}
+.ad-auto{display:flex;margin:4px 0 6px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--glass-border);justify-content:flex-start}
+.ad-auto span{color:var(--t);font-size:13.5px}
+.ad-reset{margin-top:8px}
+
+/* ---------- ingredient rows inside the meal editor ---------- */
+.ad-ings{display:flex;flex-direction:column;gap:8px}
+.ad-ig{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;border-radius:20px;background:var(--card);border:1px solid var(--glass-border)}
+.ad-igm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ad-igm b{font-size:14px;font-weight:800;color:var(--t);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-igm span{font-size:11.5px;color:var(--t2);font-weight:600}
+.ad-igm em{font-style:normal}
+.ad-igw{position:relative;display:flex;align-items:center;flex:none;width:104px}
+.ad-ov .ad-igw .inp{height:40px;border-radius:12px;padding:0 30px 0 10px;font-size:14px;text-align:right}
+.ad-igw u{position:absolute;right:10px;text-decoration:none;font-size:11px;font-weight:700;color:var(--t2);pointer-events:none}
+.ad-x{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--t2);cursor:pointer;flex:none}
+.ad-x svg{width:17px;height:17px}
+.ad-x:hover{background:color-mix(in srgb,var(--red,#ff5d73) 14%,transparent);color:var(--red,#ff5d73)}
+.ad-isearch{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.ad-isearch .lb-rows{display:flex;flex-direction:column}
+.ad-addx{width:100%;margin-top:6px}
+
+/* ---------- loading / error ---------- */
+.ad-load{display:flex;align-items:center;justify-content:center;gap:12px;padding:60px 20px;color:var(--t2);font-size:14px;font-weight:600}
+.ad-load i{width:20px;height:20px;border-radius:50%;border:3px solid var(--ds-chip);border-top-color:var(--g);animation:adSpin .8s linear infinite}
+@keyframes adSpin{to{transform:rotate(360deg)}}
+.ad-err{max-width:560px;margin:28px auto;padding:22px;text-align:center;border-radius:24px;background:var(--card);border:1px solid color-mix(in srgb,var(--red,#ff5d73) 45%,transparent)}
+.ad-err b{font-size:17px;color:var(--t)}
+.ad-err p{margin:8px 0;font-size:13px;line-height:1.55;color:var(--t2)}
+.ad-err code{background:var(--ds-chip);padding:1px 6px;border-radius:6px;font-size:12px}
+
+/* ---------- workout: routines + weekly plan ---------- */
+.ad-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;border-radius:22px;background:var(--card);border:1px solid var(--glass-border)}
+.ad-bt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 280px}
+.ad-bt b{font-size:16px;font-weight:800;color:var(--t)}
+.ad-bt span{font-size:12.5px;color:var(--t2);line-height:1.5}
+.ad-bb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ad-bb .lb-act{height:44px}
+.ad-rtl{margin-top:2px}
+.ad-rt .dw-rtb{margin-top:auto}
+.ad-pdl{max-width:760px}
+.ad-save{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ad-save .lb-act{height:46px}
+.ad-save .lb-act[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.ad-wrap .dw-ph{margin-bottom:14px}
+
+/* the routine editor re-uses the app's exercise rows */
+.ad-ov .dw-el{margin-bottom:12px}
+.ad-ov .dw-erf input{height:34px;border-radius:11px;padding:0 10px;font-size:14px;font-weight:700;width:100%;min-width:0;border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--t);font-family:inherit}
+
+</style>
+<script id="ad-js">
+/* =====================================================================
+   FIT//OS — Admin → Diet + Workout  (v19)
+   The backend control room for everything users see read-only in the app:
+     Diet    : main Meals + main Ingredients      (Firestore global/mealLibrary, global/ingredientLibrary)
+     Workout : main Exercises, default Routines, default weekly Plan
+               (global/workoutLibrary for owner-added exercises, global/workoutConfig for the rest)
+   Same cards, ratios, rings and sheets as the app, so what you edit is what users see.
+   ===================================================================== */
+(function () {
+  'use strict';
+  if (window.__adInit) return; window.__adInit = 1;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function num(v) { v = parseFloat(v); return isFinite(v) ? v : 0; }
+  function n1(v, max) { v = parseFloat(v); if (!isFinite(v) || v < 0) v = 0; return Math.min(Math.round(v * 10) / 10, max || 100000); }
+  function r1(n) { return Math.round(n * 10) / 10; }
+  function rd(n) { return Math.round(n); }
+  function tst(m) { try { toast(m); } catch (e) { } }
+  function iso() { return new Date().toISOString(); }
+  function who() { return (window._auth && window._auth.currentUser && window._auth.currentUser.email) || 'admin'; }
+  function audit(a, t, id, b, af) { try { writeAuditLog(a, t, id, b, af); } catch (e) { } }
+
+  var IX = window.IMGX, L = window.LBX || {}, DX = window.DWX || {};
+  var ICON = L.ICON || {}, I2 = DX.I || {};
+  var MEAL_TYPES = L.TYPES || ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Pre-workout', 'Post-workout'];
+  var COL = { p: 'var(--g)', c: 'var(--c)', f: 'var(--p)' };
+  var im = L.im || function (u) { return '<img class="lb-img" src="' + esc(u) + '" alt="">'; };
+
+  var AD = {
+    tab: 'meals', mq: '', mtype: '', mlimit: 24, iq: '', isort: 'az', ilimit: 48,
+    wtab: 'ex', xq: '', xpart: 'All', xlimit: 24, planDraft: null,
+    cfg: { routines: null, plan: null, over: {} }, loadedD: false, loadedW: false, errD: '', errW: ''
+  };
+  var ADMIN_ML_CACHE = null;
+  window.__AD = AD;
+
+  function loadingHTML(t) { return '<div class="ad-load"><i></i><span>' + esc(t) + '</span></div>'; }
+  function errHTML(msg, retry) { return '<div class="ad-err"><b>Could not load</b><p>' + esc(msg) + '</p><p>Make sure the latest Firestore rules are published (<code>global/…</code> uses the existing owner-only rule).</p><button type="button" class="adm-btn" onclick="' + retry + '">Try again</button></div>'; }
+
+  /* ===================================================================
+     0. SHELL — sections, navigation
+     =================================================================== */
+  function buildSections() {
+    var ref = $('admin-sec-ingredients') || $('admin-sec-workouts'); if (!ref || $('admin-sec-diet')) return;
+    var d = document.createElement('div'); d.id = 'admin-sec-diet'; d.className = 'admin-sec'; d.style.display = 'none'; d.innerHTML = '<div id="adDietBody" class="ad-wrap lb-page"></div>';
+    var w = document.createElement('div'); w.id = 'admin-sec-workout'; w.className = 'admin-sec'; w.style.display = 'none'; w.innerHTML = '<div id="adWkBody" class="ad-wrap lb-page"></div>';
+    ref.parentNode.insertBefore(d, ref); ref.parentNode.insertBefore(w, ref);
+  }
+  if (Array.isArray(window.ADMIN_SECTIONS)) ['diet', 'workout'].forEach(function (s) { if (ADMIN_SECTIONS.indexOf(s) < 0) ADMIN_SECTIONS.push(s); });
+  var _an = window.adminNav;
+  if (typeof _an === 'function') window.adminNav = function (section) {
+    if (section === 'ingredients') { AD.tab = 'ing'; section = 'diet'; } else if (section === 'workouts') { AD.wtab = 'ex'; section = 'workout'; }
+    buildSections();
+    var r = _an.call(this, section);
+    if (section === 'diet') adDietLoad(false);
+    if (section === 'workout') adWkLoad(false);
+    return r;
+  };
+  // the legacy "Ingredient Library / Workout Library" screens now draw the new cards
+  window.renderAdminIngredients = function () { try { renderDiet(); } catch (e) { console.error(e); } };
+  window.renderAdminWorkouts = function () { try { renderWorkoutAdmin(); } catch (e) { console.error(e); } };
+
+  /* ===================================================================
+     1. EDITOR OVERLAY (same sheet as the app's detail view)
+     =================================================================== */
+  function ovEl(level) {
+    var id = level === 2 ? 'adOv2' : 'adOv', el = $(id);
+    if (!el) {
+      el = document.createElement('div'); el.id = id; el.className = 'lb-ov ad-ov' + (level === 2 ? ' l2' : '');
+      el.innerHTML = '<div class="lb-bd" onclick="adClose(' + (level === 2 ? 2 : 1) + ')"></div><div class="lb-sheet" role="dialog" aria-modal="true"></div>';
+      // inside the admin shell so the shell's own dialogs (confirm, progress) can stack above the editor
+      ($('adminShellOverlay') || document.body).appendChild(el);
+    }
+    return el;
+  }
+  function openSheet(html, level) { var el = ovEl(level || 1); el.querySelector('.lb-sheet').innerHTML = html; el.classList.add('on'); var sc = el.querySelector('.lb-scroll'); if (sc) sc.scrollTop = 0; return el; }
+  var ME = null, IE = null, XS = null, AR = null;
+  window.adClose = function (level) {
+    var e1 = $('adOv'), e2 = $('adOv2');
+    if (level === 2) { if (e2) e2.classList.remove('on'); return; }
+    if (e2) e2.classList.remove('on'); if (e1) e1.classList.remove('on');
+    ME = IE = XS = AR = null;
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if ($('adOv2') && $('adOv2').classList.contains('on')) { adClose(2); return; }
+    if ($('adOv') && $('adOv').classList.contains('on')) adClose(1);
+  });
+  function sheetHTML(o) {
+    var lv = o.level || 1;
+    return '<button type="button" class="lb-ib l" onclick="adClose(' + lv + ')" aria-label="Back">' + ICON.back + '</button>'
+      + (o.hero != null ? '<div class="lb-hero" id="adHero">' + o.hero + '<span class="ad-pv">Preview · what users see</span></div>' : '<div class="ad-top"></div>')
+      + '<div class="lb-head">' + o.head + '</div><div class="lb-scroll"><div class="lb-body">' + o.body + '</div></div><div class="lb-foot">' + o.foot + '</div>';
+  }
+  function imgField(val, handler, extra) {
+    return '<div class="ad-f"><label for="adImg">Image link</label><div class="ad-row"><input class="inp" id="adImg" type="url" inputmode="url" autocomplete="off" placeholder="Paste an image link (https://…)" value="' + esc(val || '') + '" oninput="' + handler + '(this.value)">'
+      + '<button type="button" class="lb-tb" onclick="adImgClear()">Clear</button></div><small id="adImgState" class="ad-state"></small>'
+      + '<small>Google Drive, GitHub, Dropbox and Imgur share links are fixed automatically. Left blank, users see the auto-match / default image from <b>Admin → Images</b>.' + (extra || '') + '</small></div>';
+  }
+  var imgHandler = null;
+  function heroUpdate(previewUrl, link) {
+    var h = $('adHero'); if (!h) return;
+    var u = IX ? IX.clean(link) : '';
+    var cur = h.querySelector('img');
+    if (cur) { cur.src = u || previewUrl; cur.removeAttribute('data-bad'); }
+    var st = $('adImgState'); if (!st) return;
+    if (!String(link || '').trim()) { st.className = 'ad-state'; st.textContent = 'No link — users see the default image.'; return; }
+    if (!u) { st.className = 'ad-state bad'; st.textContent = 'That does not look like an image link.'; return; }
+    st.className = 'ad-state'; st.textContent = 'Checking…';
+    var t = new Image(); t.onload = function () { if ($('adImgState') && IX.clean(link) === u) { $('adImgState').className = 'ad-state ok'; $('adImgState').textContent = '✓ Image loads fine'; } };
+    t.onerror = function () { if ($('adImgState')) { $('adImgState').className = 'ad-state bad'; $('adImgState').textContent = 'Could not load this link — make sure it is public and a direct image.'; } };
+    t.referrerPolicy = 'no-referrer'; t.src = u;
+  }
+  window.adImgClear = function () { var i = $('adImg'); if (i) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); } };
+
+  /* ===================================================================
+     2. DIET — data
+     =================================================================== */
+  function mlNewId() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function mlClean(r) {
+    var o = {
+      id: String(r.id), name: String(r.name || '').trim().slice(0, 80), type: MEAL_TYPES.indexOf(r.type) >= 0 ? r.type : 'Lunch',
+      kcal: Math.round(n1(r.kcal)), protein: n1(r.protein), carbs: n1(r.carbs), fat: n1(r.fat), fiber: n1(r.fiber), omega3: n1(r.omega3), notes: String(r.notes || '').trim().slice(0, 400),
+      ingredients: (Array.isArray(r.ingredients) ? r.ingredients : []).slice(0, 40).map(function (g) { return { name: String(g.name || '').slice(0, 80), weight: n1(g.weight), cal: n1(g.cal), pro: n1(g.pro), carb: n1(g.carb), fat: n1(g.fat), fiber: n1(g.fiber), omega3: n1(g.omega3) }; }).filter(function (g) { return g.name; })
+    };
+    var u = IX && IX.clean(r.img); if (u) o.img = u;
+    return o;
+  }
+  async function loadMeals(force) {
+    if (ADMIN_ML_CACHE && !force) return ADMIN_ML_CACHE;
+    var snap = await window._fsGetDoc(window._fsDoc(window._db, 'global', 'mealLibrary'));
+    ADMIN_ML_CACHE = (snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : []).map(mlClean).filter(function (m) { return m.name; });
+    return ADMIN_ML_CACHE;
+  }
+  async function mlPersist(action, targetId, before, after) {
+    try {
+      await window._fsSetDoc(window._fsDoc(window._db, 'global', 'mealLibrary'), { items: ADMIN_ML_CACHE, updatedAt: iso(), updatedBy: who() });
+      try { window._setGlobalMeals(ADMIN_ML_CACHE); } catch (e) { }
+      renderDiet(); audit(action, 'mealLibrary', targetId, before, after);
+      return true;
+    } catch (e) { console.error(e); tst('Failed to save the main meals (check the Firestore rules for global/)'); return false; }
+  }
+  window.adDietLoad = async function (force) { return adDietLoad(force); };
+  async function adDietLoad(force) {
+    var host = $('adDietBody'); if (!host) { buildSections(); host = $('adDietBody'); } if (!host) return;
+    if (AD.loadedD && !force) { renderDiet(); return; }
+    AD.errD = ''; AD.loadedD = false; host.innerHTML = loadingHTML('Loading the main library…');
+    try {
+      if (force || !ADMIN_ING_CACHE) await loadAdminIngredients(true);
+      await loadMeals(true);
+      if (!ADMIN_ING_CACHE) throw new Error('Main ingredients could not be read');
+      AD.loadedD = true;
+    } catch (e) { console.error(e); AD.errD = (e && e.message) || String(e); }
+    renderDiet();
+  }
+
+  /* ===================================================================
+     3. DIET — screen
+     =================================================================== */
+  function keepFocus(host, fn) {
+    var a = document.activeElement, id = a && host.contains(a) ? a.id : '', pos = id && a.selectionStart != null ? a.selectionStart : 0;
+    fn();
+    if (id) { var n = $(id); if (n) { try { n.focus({ preventScroll: true }); n.setSelectionRange(pos, pos); } catch (e) { } } }
+  }
+  function head(title, sub, reload) {
+    return '<div class="ad-hd"><div><h2>' + title + '</h2><p>' + sub + '</p></div><button type="button" class="adm-btn" onclick="' + reload + '">⟳ Refresh</button></div>';
+  }
+  function seg(items, cur, fn) {
+    return '<div class="ad-seg" role="tablist">' + items.map(function (x) { return '<button type="button" role="tab" class="' + (cur === x[0] ? 'on' : '') + '" onclick="' + fn + '(\'' + x[0] + '\')">' + x[1] + (x[2] != null ? ' <em>' + x[2] + '</em>' : '') + '</button>'; }).join('') + '</div>';
+  }
+  function renderDiet() {
+    var host = $('adDietBody'); if (!host) return;
+    if (AD.errD) { host.innerHTML = errHTML(AD.errD, 'adDietLoad(true)'); return; }
+    if (!ADMIN_ING_CACHE || !ADMIN_ML_CACHE) { host.innerHTML = loadingHTML('Loading the main library…'); return; }
+    keepFocus(host, function () {
+      host.innerHTML = head('Diet', 'The main library. Every user sees these <b>read-only</b> — they add their own meals next to them, or copy one and customise it.', 'adDietLoad(true)')
+        + seg([['meals', 'Meals', ADMIN_ML_CACHE.length], ['ing', 'Ingredients', ADMIN_ING_CACHE.length]], AD.tab, 'adTab')
+        + (AD.tab === 'meals' ? mealsHTML() : ingHTML());
+    });
+    admSync(AD.tab === 'meals' ? 'ml' : 'ing');
+  }
+  window.adTab = function (t) { AD.tab = t; renderDiet(); };
+
+  function topBar(id, ph, val, fn, btn) {
+    return '<div class="lb-top"><div class="lb-top-s"><label class="lb-search"><span class="lb-si">' + ICON.search + '</span><input class="inp" id="' + id + '" type="search" placeholder="' + ph + '" autocomplete="off" value="' + esc(val) + '" oninput="' + fn + '(this.value)"></label></div>'
+      + '<div class="lb-acts">' + btn + '</div></div>';
+  }
+  function mealCard(m) {
+    var id = esc(m.id);
+    return '<div class="lb-card ad-card" data-adm-row onclick="adMealEdit(\'' + id + '\')" role="button" tabindex="0"><div class="lb-cimg">' + im(IX.forMeal(m), '', m.name)
+      + '<span class="ad-cb" onclick="event.stopPropagation()">' + admCb('ml', m.id) + '</span>' + (m.img ? '' : '<span class="ad-no">No image link</span>') + '</div>'
+      + '<div class="lb-cm"><b>' + esc(m.name) + '</b>' + (L.nutPills ? L.nutPills(m) : '') + '</div>'
+      + '<button type="button" class="lb-cplus" onclick="event.stopPropagation();adMealEdit(\'' + id + '\')" aria-label="Edit ' + esc(m.name) + '">' + ICON.pen + '</button></div>';
+  }
+  function mealsHTML() {
+    var ml = ADMIN_ML_CACHE, q = AD.mq.toLowerCase().trim(), t = AD.mtype;
+    var list = ml.filter(function (m) { return (!q || m.name.toLowerCase().indexOf(q) >= 0 || (m.notes || '').toLowerCase().indexOf(q) >= 0) && (!t || m.type === t); });
+    ADM_VIS.ml = list.map(function (m) { return m.id; }); admPrune('ml', ml.map(function (m) { return m.id; }));
+    var chips = [''].concat(MEAL_TYPES).map(function (x) { return '<button type="button" class="lb-chip' + (t === x ? ' on' : '') + '" onclick="adMtype(\'' + x + '\')">' + (x || 'All') + '</button>'; }).join('');
+    var noImg = ml.filter(function (m) { return !m.img; }).length, shown = list.slice(0, AD.mlimit);
+    return topBar('adMq', 'Search main meals…', AD.mq, 'adMq', '<button type="button" class="lb-act pri" onclick="adMealEdit(null)">' + ICON.plus + '<span>New meal</span></button>')
+      + '<div class="lb-chips">' + chips + '</div>'
+      + '<div class="lb-sum"><span><b>' + ml.length + '</b> main meals · <b>' + noImg + '</b> without an image link</span><span class="ad-tools"><button type="button" class="adm-btn" onclick="adMealStarter()">⚡ Add starter meals</button><button type="button" class="adm-btn" onclick="adMealImportMine()">⇪ Import my meals</button></span></div>'
+      + (ml.length ? admBarHTML('ml') : '')
+      + (shown.length ? '<div class="lb-grid">' + shown.map(mealCard).join('') + '</div>'
+        : '<div class="lb-empty ad-empty"><b>' + (ml.length ? 'No meal matches' : 'No main meals yet') + '</b><p>' + (ml.length ? 'Try another word or type.' : 'Create the first one, add the ready-made starter meals, or import the meals you already saved yourself.') + '</p>'
+        + (ml.length ? '' : '<button type="button" class="lb-act pri" onclick="adMealEdit(null)">' + ICON.plus + '<span>Create the first meal</span></button>') + '</div>')
+      + (list.length > shown.length ? '<button type="button" class="lb-more" onclick="adMore(\'meal\')">Show more (' + (list.length - shown.length) + ')</button>' : '');
+  }
+  window.adMq = function (v) { AD.mq = v || ''; AD.mlimit = 24; renderDiet(); };
+  window.adMtype = function (t) { AD.mtype = t; AD.mlimit = 24; renderDiet(); };
+  window.adMore = function (k) { if (k === 'meal') AD.mlimit += 24; else AD.ilimit += 48; renderDiet(); };
+
+  function ingCard(i) {
+    var id = esc(i.id), bw = i.baseWeight || 100;
+    return '<div class="lb-card dt-ic ad-card" data-adm-row onclick="adIngEdit(\'' + id + '\')" role="button" tabindex="0"><div class="lb-cimg">' + im(IX.forIng(i), '', i.name)
+      + '<span class="ad-cb" onclick="event.stopPropagation()">' + admCb('ing', i.id) + '</span>' + (i.img ? '' : '<span class="ad-no">No image link</span>') + '</div>'
+      + '<div class="lb-cm"><b>' + esc(i.name) + '</b><span class="dt-base">per ' + bw + esc(i.unit || 'g') + '</span><span class="lb-ck">' + rd(num(i.cal)) + '<u> kcal</u></span><div class="lb-nps">'
+      + '<span class="lb-np"><i style="background:' + COL.p + '"></i>P <b>' + r1(num(i.pro)) + 'g</b></span><span class="lb-np"><i style="background:' + COL.c + '"></i>C <b>' + r1(num(i.carb)) + 'g</b></span><span class="lb-np"><i style="background:' + COL.f + '"></i>F <b>' + r1(num(i.fat)) + 'g</b></span></div></div>'
+      + '<button type="button" class="lb-cplus" onclick="event.stopPropagation();adIngEdit(\'' + id + '\')" aria-label="Edit ' + esc(i.name) + '">' + ICON.pen + '</button></div>';
+  }
+  function ingHTML() {
+    var ig = ADMIN_ING_CACHE, q = AD.iq.toLowerCase().trim();
+    var list = q ? ig.filter(function (i) { return i.name.toLowerCase().indexOf(q) >= 0; }) : ig.slice();
+    if (AD.isort === 'az') list.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    else if (AD.isort === 'cal') list.sort(function (a, b) { return b.cal - a.cal; });
+    else if (AD.isort === 'pro') list.sort(function (a, b) { return b.pro - a.pro; });
+    else if (AD.isort === 'noimg') list.sort(function (a, b) { return (a.img ? 1 : 0) - (b.img ? 1 : 0); });
+    ADM_VIS.ing = list.map(function (i) { return i.id; }); admPrune('ing', ig.map(function (i) { return i.id; }));
+    var noImg = ig.filter(function (i) { return !i.img; }).length, shown = list.slice(0, AD.ilimit);
+    var sorts = [['az', 'A → Z'], ['cal', 'Most calories'], ['pro', 'Most protein'], ['noimg', 'No image first']];
+    return topBar('adIq', 'Search main ingredients…', AD.iq, 'adIq', '<button type="button" class="lb-act pri" onclick="adIngEdit(null)">' + ICON.plus + '<span>Add ingredient</span></button>')
+      + '<div class="lb-sum"><span><b>' + ig.length + '</b> main ingredients · <b>' + noImg + '</b> without an image link</span><span class="ad-tools"><select class="lb-sort" aria-label="Sort" onchange="adIsort(this.value)">' + sorts.map(function (s) { return '<option value="' + s[0] + '"' + (AD.isort === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>'
+      + '<button type="button" class="adm-btn" onclick="adminIngSeedStarter()">⚡ Add 100 starter ingredients</button><button type="button" class="adm-btn" onclick="adminIngImportMine()">⇪ Import my library</button></span></div>'
+      + (ig.length ? admBarHTML('ing') : '')
+      + (shown.length ? '<div class="lb-grid">' + shown.map(ingCard).join('') + '</div>'
+        : '<div class="lb-empty ad-empty"><b>' + (ig.length ? 'No ingredient matches' : 'No main ingredients yet') + '</b><p>' + (ig.length ? 'Try another word.' : 'Add the 100 everyday starter ingredients in one click, import your own, or add them one by one.') + '</p></div>')
+      + (list.length > shown.length ? '<button type="button" class="lb-more" onclick="adMore(\'ing\')">Show more (' + (list.length - shown.length) + ')</button>' : '');
+  }
+  window.adIq = function (v) { AD.iq = v || ''; AD.ilimit = 48; renderDiet(); };
+  window.adIsort = function (v) { AD.isort = v; renderDiet(); };
+
+  /* ---- bulk actions ---- */
+  if (window.ADM_ACT) window.ADM_ACT.ml = [{ k: 'csv', l: '⭳ CSV' }, { k: 'trash', l: '🗑 Move to Trash', c: 'danger' }];
+  if (window.ADM_H) {
+    window.ADM_H['ml.csv'] = function (ids) {
+      var set = {}; ids.forEach(function (i) { set[i] = 1; });
+      admCsv('meals', ['Name', 'Type', 'Calories', 'Protein', 'Carbs', 'Fat', 'Fiber', 'Omega-3', 'Ingredients'], (ADMIN_ML_CACHE || []).filter(function (m) { return set[m.id]; }).map(function (m) { return [m.name, m.type, m.kcal, m.protein, m.carbs, m.fat, m.fiber, m.omega3, (m.ingredients || []).map(function (g) { return g.name + ' ' + g.weight; }).join('; ')]; }));
+    };
+    window.ADM_H['ml.trash'] = function (ids) { return adMealTrash(ids); };
+  }
+  async function adMealTrash(ids, noConfirm) {
+    var cache = ADMIN_ML_CACHE; if (!cache) return false;
+    var set = {}; ids.forEach(function (i) { set[i] = 1; });
+    var moved = cache.filter(function (m) { return set[m.id]; }); if (!moved.length) return false;
+    if (!noConfirm) {
+      var ok = await admConfirm({ title: '🗑 Move ' + moved.length + ' meal' + (moved.length > 1 ? 's' : '') + ' to Trash', body: 'They disappear for every user straight away. Restore any time from <b>Trash</b>. (Meals users saved themselves are not affected.)', ok: 'Move to Trash', danger: true });
+      if (!ok) return false;
+    }
+    try {
+      var t = await admTrashDoc(true), at = admNowIso(), by = _adminEmail();
+      t.meals = (t.meals || []).concat(moved.map(function (m) { return Object.assign({}, m, { _at: at, _by: by }); })).slice(-600);
+      await admTrashSave();
+      ADMIN_ML_CACHE = cache.filter(function (m) { return !set[m.id]; });
+      if (!(await mlPersist('MEALS_TRASHED', 'bulk(' + moved.length + ')', { count: moved.length }, null))) { ADMIN_ML_CACHE = cache; renderDiet(); return false; }
+      tst('🗑 ' + moved.length + ' moved to Trash'); admClear('ml'); return true;
+    } catch (e) { console.error(e); tst('Failed (see console / check rules for admin/trash)'); return false; }
+  }
+  window.adMealRestore = async function (raw) {
+    if (!ADMIN_ML_CACHE) await loadMeals(true);
+    var r = Object.assign({}, raw); delete r._at; delete r._by;
+    if (ADMIN_ML_CACHE.some(function (x) { return x.name.toLowerCase() === String(r.name).toLowerCase(); })) r.name += ' (restored)';
+    ADMIN_ML_CACHE.push(mlClean(r));
+    if (!(await mlPersist('MEAL_RESTORED', r.id, null, r))) { ADMIN_ML_CACHE.pop(); throw new Error('save failed'); }
+  };
+
+  /* ===================================================================
+     4. DIET — meal editor
+     =================================================================== */
+  function ingUnit(name) { var a = ADMIN_ING_CACHE || []; for (var i = 0; i < a.length; i++) if (a[i].name.toLowerCase() === String(name).toLowerCase()) return a[i].unit || 'g'; return 'g'; }
+  function meIng(g) {
+    var w = num(g.weight), f = w > 0 ? 1 / w : 0;
+    return { name: g.name, weight: w, unit: ingUnit(g.name), per: { cal: num(g.cal) * f, pro: num(g.pro) * f, carb: num(g.carb) * f, fat: num(g.fat) * f, fiber: num(g.fiber) * f, omega3: num(g.omega3) * f } };
+  }
+  function meTotals() {
+    var t = { k: 0, p: 0, c: 0, f: 0, fb: 0, o: 0 };
+    ME.ings.forEach(function (g) { var w = num(g.weight); t.k += g.per.cal * w; t.p += g.per.pro * w; t.c += g.per.carb * w; t.f += g.per.fat * w; t.fb += g.per.fiber * w; t.o += g.per.omega3 * w; });
+    return t;
+  }
+  function ingsMatch(m) {
+    if (!(m.ingredients || []).length) return false;
+    var s = 0; m.ingredients.forEach(function (g) { s += num(g.cal); });
+    return Math.abs(s - num(m.kcal)) <= Math.max(5, num(m.kcal) * 0.03);
+  }
+  window.adMealEdit = function (id) {
+    if (!ADMIN_ML_CACHE) return;
+    var m = id ? ADMIN_ML_CACHE.filter(function (x) { return x.id === id; })[0] : null; if (id && !m) return;
+    ME = { id: m ? m.id : null, name: m ? m.name : '', type: m ? m.type : MEAL_TYPES[1], img: m ? (m.img || '') : '', notes: m ? m.notes : '',
+      k: m ? m.kcal : 0, p: m ? m.protein : 0, c: m ? m.carbs : 0, f: m ? m.fat : 0, fb: m ? m.fiber : 0, o: m ? m.omega3 : 0,
+      ings: m ? (m.ingredients || []).map(meIng) : [], auto: m ? ingsMatch(m) : true, iq: '' };
+    imgHandler = 'meImg';
+    var hero = im(IX.forMeal({ img: ME.img, name: ME.name, type: ME.type }), 'lb-hi', ME.name);
+    openSheet(sheetHTML({
+      hero: hero,
+      head: '<input class="ad-title" id="adName" type="text" maxlength="80" placeholder="Meal name" autocomplete="off" value="' + esc(ME.name) + '" oninput="meName(this.value)">',
+      body: meBody(),
+      foot: (ME.id ? '<button type="button" class="lb-fb del" onclick="adMealDel()" aria-label="Move to Trash">' + ICON.trash + '</button>' : '') + '<button type="button" class="lb-fb" onclick="adClose()">Cancel</button><button type="button" class="lb-fb pri" onclick="adMealSave()">' + (ME.id ? 'Save changes' : 'Add to main library') + '</button>'
+    }));
+    meSync(true); heroUpdate(IX.forMeal({ name: ME.name, type: ME.type }), ME.img);
+    if (!ME.id) setTimeout(function () { var n = $('adName'); if (n) { try { n.focus({ preventScroll: true }); } catch (e) { } } }, 320);
+  };
+  function nutIn(id, label, unit, key, step) {
+    return '<label class="ad-n"><span>' + label + '</span><div><input class="inp" id="' + id + '" type="number" min="0" step="' + (step || '0.1') + '" inputmode="decimal" oninput="meNum(\'' + key + '\',this.value)"><u>' + unit + '</u></div></label>';
+  }
+  function meBody() {
+    return '<div class="ad-note">This meal goes into the <b>main library</b>: every user sees it read-only, can log it in one tap, or copy it and customise their own version.</div>'
+      + imgField(ME.img, 'meImg')
+      + '<div class="lb-hd">Meal type</div><div class="lb-chips" id="adTypes">' + typeChips() + '</div>'
+      + '<div class="lb-hd">Nutrition facts</div><div class="lb-rings" id="adRings"></div><div class="lb-rcap">Share of a user’s daily goals — updates as you type</div>'
+      + '<div class="ad-nut">' + nutIn('adK', 'Calories', 'kcal', 'k', '1') + nutIn('adP', 'Protein', 'g', 'p') + nutIn('adC', 'Carbs', 'g', 'c') + nutIn('adF', 'Fat', 'g', 'f') + nutIn('adFb', 'Fiber', 'g', 'fb') + nutIn('adO', 'Omega-3', 'g', 'o') + '</div>'
+      + '<label class="dw-sw ad-auto"><input type="checkbox" id="adAuto" onchange="meAuto(this.checked)"><i></i><span>Calculate from the ingredients below</span></label>'
+      + '<div class="lb-chips2" id="adTags"></div>'
+      + '<div class="lb-hd">Ingredients <span class="ad-cnt" id="adIngCount"></span></div><div class="ad-ings" id="adIngRows"></div>'
+      + '<div class="ad-isearch"><label class="lb-search"><span class="lb-si">' + ICON.search + '</span><input class="inp" id="adIq2" type="search" placeholder="Search the main ingredients to add…" autocomplete="off" oninput="meIq(this.value)"></label><div class="lb-rows" id="adIres"></div></div>'
+      + '<div class="lb-hd">Notes</div><textarea class="inp ad-ta" id="adNotes" rows="3" maxlength="400" placeholder="Optional — prep tip, portion note…" oninput="meNote(this.value)">' + esc(ME.notes) + '</textarea>';
+  }
+  function typeChips() { return MEAL_TYPES.map(function (t) { return '<button type="button" class="lb-chip' + (ME.type === t ? ' on' : '') + '" onclick="meType(\'' + t + '\')">' + t + '</button>'; }).join(''); }
+  function ingRowsHTML() {
+    if (!ME.ings.length) return '<div class="lb-none">No ingredients — type the numbers by hand, or search below to build the meal from main ingredients.</div>';
+    return ME.ings.map(function (g, i) {
+      var kc = rd(g.per.cal * num(g.weight));
+      return '<div class="ad-ig"><div class="lb-th">' + im(IX.forIng({ name: g.name }), '', g.name) + '</div><div class="ad-igm"><b>' + esc(g.name) + '</b><span><em>' + kc + ' kcal</em></span></div>'
+        + '<label class="ad-igw"><input class="inp" type="number" min="0" step="any" inputmode="decimal" value="' + esc(g.weight) + '" oninput="meW(' + i + ',this.value)" aria-label="Amount of ' + esc(g.name) + '"><u>' + esc(g.unit) + '</u></label>'
+        + '<button type="button" class="ad-x" onclick="meDelIng(' + i + ')" aria-label="Remove ' + esc(g.name) + '">' + ICON.close + '</button></div>';
+    }).join('');
+  }
+  function meSync(full) {
+    if (!ME) return;
+    var autoOn = ME.auto && ME.ings.length > 0;
+    if (autoOn) { var t = meTotals(); ME.k = Math.round(t.k); ME.p = r1(t.p); ME.c = r1(t.c); ME.f = r1(t.f); ME.fb = r1(t.fb); ME.o = r1(t.o); }
+    [['adK', 'k'], ['adP', 'p'], ['adC', 'c'], ['adF', 'f'], ['adFb', 'fb'], ['adO', 'o']].forEach(function (x) {
+      var e = $(x[0]); if (!e) return; if (document.activeElement !== e || autoOn) e.value = ME[x[1]] ? ME[x[1]] : (full || autoOn ? '0' : e.value); e.disabled = autoOn;
+    });
+    var au = $('adAuto'); if (au) { au.checked = !!ME.auto; au.disabled = !ME.ings.length; }
+    var rg = $('adRings'); if (rg && L.ringsHTML) rg.innerHTML = L.ringsHTML(ME.k, ME.p, ME.c, ME.f);
+    var tg = $('adTags'); if (tg && L.tagsFor) tg.innerHTML = L.tagsFor(ME.k, ME.p, ME.c, ME.f, ME.fb, ME.ings.length).map(function (x, i) { return '<span class="' + (i === 0 ? 'on' : '') + '">' + x + '</span>'; }).join('');
+    var ct = $('adIngCount'); if (ct) ct.textContent = ME.ings.length ? ME.ings.length + ' added' : '';
+  }
+  window.meName = function (v) { if (ME) ME.name = v; };
+  window.meNote = function (v) { if (ME) ME.notes = v; };
+  window.meImg = function (v) { if (!ME) return; ME.img = v; heroUpdate(IX.forMeal({ name: ME.name, type: ME.type }), v); };
+  window.meType = function (t) { if (!ME) return; ME.type = t; var c = $('adTypes'); if (c) c.innerHTML = typeChips(); heroUpdate(IX.forMeal({ name: ME.name, type: ME.type }), ME.img); };
+  window.meNum = function (k, v) { if (!ME) return; ME[k] = k === 'k' ? Math.round(n1(v)) : n1(v); meSync(); };
+  window.meAuto = function (on) { if (!ME) return; ME.auto = !!on && ME.ings.length > 0; meSync(); };
+  window.meW = function (i, v) { if (!ME || !ME.ings[i]) return; ME.ings[i].weight = n1(v); meSync(); var r = document.querySelectorAll('#adIngRows .ad-ig')[i]; if (r) { var s = r.querySelector('.ad-igm em'); if (s) s.textContent = rd(ME.ings[i].per.cal * ME.ings[i].weight) + ' kcal'; } };
+  window.meDelIng = function (i) { if (!ME) return; ME.ings.splice(i, 1); if (!ME.ings.length) ME.auto = false; var r = $('adIngRows'); if (r) r.innerHTML = ingRowsHTML(); meSync(); };
+  window.meIq = function (v) {
+    if (!ME) return; ME.iq = v || ''; var q = ME.iq.toLowerCase().trim(), box = $('adIres'); if (!box) return;
+    if (!q) { box.innerHTML = ''; return; }
+    var rs = (ADMIN_ING_CACHE || []).filter(function (i) { return i.name.toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
+    box.innerHTML = rs.length ? rs.map(function (i) {
+      return '<div class="lb-row"><div class="lb-th">' + im(IX.forIng(i), '', i.name) + '</div><div class="lb-rt"><b>' + esc(i.name) + '</b><span class="lb-l2"><u>per ' + i.baseWeight + esc(i.unit) + '</u><em>' + rd(i.cal) + ' kcal</em></span></div>'
+        + '<button type="button" class="lb-plus" onclick="meAddIng(\'' + esc(i.id) + '\')" aria-label="Add ' + esc(i.name) + '">' + ICON.plus + '</button></div>';
+    }).join('') : '<div class="lb-none">No main ingredient matches “' + esc(v) + '”. Add it in the Ingredients tab first.</div>';
+  };
+  window.meAddIng = function (id) {
+    if (!ME) return; var it = (ADMIN_ING_CACHE || []).filter(function (i) { return i.id === id; })[0]; if (!it) return;
+    var bw = it.baseWeight || 100, f = 1 / bw;
+    ME.ings.push({ name: it.name, weight: bw, unit: it.unit || 'g', per: { cal: it.cal * f, pro: it.pro * f, carb: it.carb * f, fat: it.fat * f, fiber: it.fiber * f, omega3: 0 } });
+    if (ME.ings.length === 1) ME.auto = true;
+    var r = $('adIngRows'); if (r) r.innerHTML = ingRowsHTML(); var q = $('adIq2'); if (q) { q.value = ''; q.focus(); } var b = $('adIres'); if (b) b.innerHTML = ''; ME.iq = '';
+    meSync();
+  };
+  window.adMealSave = async function () {
+    if (!ME) return; var M = ME;
+    var name = String(M.name || '').trim(); if (!name) { tst('Give the meal a name'); var n = $('adName'); if (n) n.focus(); return; }
+    if (M.img && !(IX && IX.clean(M.img))) { tst('That image link does not look right'); return; }
+    if (ADMIN_ML_CACHE.some(function (x) { return x.id !== M.id && x.name.toLowerCase() === name.toLowerCase(); })) { tst('Another main meal already has this name'); return; }
+    meSync();
+    var rec = mlClean({ id: M.id || mlNewId(), name: name, type: M.type, kcal: M.k, protein: M.p, carbs: M.c, fat: M.f, fiber: M.fb, omega3: M.o, notes: M.notes, img: M.img,
+      ingredients: M.ings.map(function (g) { var w = num(g.weight); return { name: g.name, weight: w, cal: g.per.cal * w, pro: g.per.pro * w, carb: g.per.carb * w, fat: g.per.fat * w, fiber: g.per.fiber * w, omega3: g.per.omega3 * w }; }) });
+    var ix = M.id ? ADMIN_ML_CACHE.findIndex(function (x) { return x.id === M.id; }) : -1, before = ix >= 0 ? ADMIN_ML_CACHE[ix] : null;
+    if (ix >= 0) ADMIN_ML_CACHE[ix] = rec; else ADMIN_ML_CACHE.push(rec);
+    if (await mlPersist(before ? 'MEAL_UPDATED' : 'MEAL_CREATED', rec.id, before, rec)) { adClose(); tst('✅ “' + rec.name + '” saved to the main library'); }
+    else { if (ix >= 0) ADMIN_ML_CACHE[ix] = before; else ADMIN_ML_CACHE.pop(); renderDiet(); }
+  };
+  window.adMealDel = async function () { if (!ME || !ME.id) return; var id = ME.id; if (await adMealTrash([id])) adClose(); };
+
+  /* ---- starter meals + import ---- */
+  var STARTER = [
+    ['Rice, Dal & Cucumber', 'Lunch', [['White Rice / Bhat (Cooked)', 200], ['Lentil Dal (Boiled, no oil)', 150], ['Shosha / Cucumber', 60]], 'Classic home plate.'],
+    ['Chicken Rice Bowl', 'Lunch', [['White Rice / Bhat (Cooked)', 200], ['Chicken Breast (Cooked)', 150], ['Broccoli', 80], ['Olive Oil', 5]], 'High protein lunch.'],
+    ['Egg Fried Rice', 'Lunch', [['White Rice / Bhat (Cooked)', 200], ['Egg, Whole (1 pc, ~50g)', 2], ['Green Peas / Motor Shuti', 50], ['Gajor / Carrot', 40], ['Soybean / Mustard Oil', 10]], ''],
+    ['Khichuri', 'Lunch', [['White Rice / Bhat (Raw)', 60], ['Moong Dal (Raw)', 40], ['Alu / Potato (Raw)', 80], ['Soybean / Mustard Oil', 10]], 'Comfort one-pot meal.'],
+    ['Paneer Roti Wrap', 'Lunch', [['Roti / Chapati (1 pc, ~40g)', 2], ['Paneer', 100], ['Capsicum (Green)', 40], ['Piyaj / Onion (Raw)', 30]], ''],
+    ['Tuna Salad', 'Lunch', [['Tuna, Canned in Water', 100], ['Shosha / Cucumber', 100], ['Tomato', 100], ['Olive Oil', 10]], 'Light and quick.'],
+    ['Omelette & Roti', 'Breakfast', [['Egg, Whole (1 pc, ~50g)', 3], ['Roti / Chapati (1 pc, ~40g)', 2], ['Piyaj / Onion (Raw)', 30], ['Soybean / Mustard Oil', 5]], 'Everyday breakfast.'],
+    ['Oats & Banana Bowl', 'Breakfast', [['Rolled Oats (Dry)', 60], ['Whole Milk / Cow Milk', 200], ['Kola / Banana', 100], ['Honey / Modhu', 10]], ''],
+    ['Paratha & Boiled Egg', 'Breakfast', [['Paratha, Plain (1 pc, ~80g)', 2], ['Egg, Boiled (1 pc)', 2]], ''],
+    ['Peanut Butter Toast', 'Breakfast', [['Whole Wheat Bread (1 slice)', 2], ['Peanut Butter', 30], ['Kola / Banana', 60]], ''],
+    ['Fish Curry & Rice', 'Dinner', [['Rui / Rohu (Raw)', 150], ['White Rice / Bhat (Cooked)', 200], ['Soybean / Mustard Oil', 10], ['Tomato', 50], ['Piyaj / Onion (Raw)', 40]], 'Bangladeshi staple.'],
+    ['Grilled Chicken Salad', 'Dinner', [['Chicken Breast (Cooked)', 150], ['Shosha / Cucumber', 100], ['Tomato', 100], ['Gajor / Carrot', 50], ['Olive Oil', 10]], ''],
+    ['Beef & Roti', 'Dinner', [['Beef, Lean (Raw)', 150], ['Roti / Chapati (1 pc, ~40g)', 3], ['Piyaj / Onion (Raw)', 50], ['Soybean / Mustard Oil', 10]], ''],
+    ['Shrimp Rice', 'Dinner', [['Shrimp / Chingri (Raw)', 150], ['White Rice / Bhat (Cooked)', 200], ['Capsicum (Green)', 50], ['Soybean / Mustard Oil', 10]], ''],
+    ['Soya Chunk Curry & Rice', 'Dinner', [['Soya Chunks (Dry)', 50], ['White Rice / Bhat (Cooked)', 200], ['Piyaj / Onion (Raw)', 40], ['Tomato', 60], ['Soybean / Mustard Oil', 10]], 'Budget high-protein dinner.'],
+    ['Greek Yogurt & Almonds', 'Snack', [['Greek Yogurt, Non-fat', 200], ['Almonds', 20], ['Honey / Modhu', 10]], ''],
+    ['Muri & Peanuts', 'Snack', [['Muri / Puffed Rice', 40], ['Peanuts / Badam (Raw)', 30]], ''],
+    ['Fruit Bowl', 'Snack', [['Apple', 100], ['Kola / Banana', 100], ['Dalim / Pomegranate', 80]], ''],
+    ['Milk & Dates', 'Snack', [['Whole Milk / Cow Milk', 250], ['Khejur / Dates (Dried)', 40]], ''],
+    ['Whey Banana Shake', 'Post-workout', [['Whey Protein Powder (Typical)', 30], ['Whole Milk / Cow Milk', 250], ['Kola / Banana', 100]], 'Fast recovery.'],
+    ['Eggs & Sweet Potato', 'Post-workout', [['Egg, Boiled (1 pc)', 3], ['Misti Alu / Sweet Potato (Raw)', 200]], ''],
+    ['Banana & Peanut Butter', 'Pre-workout', [['Kola / Banana', 120], ['Peanut Butter', 20]], 'Quick energy.'],
+    ['Oats & Honey', 'Pre-workout', [['Rolled Oats (Dry)', 50], ['Whole Milk / Cow Milk', 150], ['Honey / Modhu', 10]], '']
+  ];
+  function starterMeal(def) {
+    var pack = window.ING_STARTER_PACK || [], ings = [], miss = false;
+    def[2].forEach(function (x) {
+      var row = pack.filter(function (r) { return r[0] === x[0]; })[0]; if (!row) { miss = true; return; }
+      var f = x[1] / row[1]; ings.push({ name: row[0], weight: x[1], cal: row[3] * f, pro: row[4] * f, carb: row[5] * f, fat: row[6] * f, fiber: row[7] * f, omega3: 0 });
+    });
+    if (miss) return null;
+    var t = { k: 0, p: 0, c: 0, f: 0, fb: 0 }; ings.forEach(function (g) { t.k += g.cal; t.p += g.pro; t.c += g.carb; t.f += g.fat; t.fb += g.fiber; });
+    return mlClean({ id: mlNewId(), name: def[0], type: def[1], kcal: t.k, protein: t.p, carbs: t.c, fat: t.f, fiber: t.fb, notes: def[3], ingredients: ings });
+  }
+  window.adStarterNames = function () { return STARTER.map(function (d) { return d[0]; }); };
+  window.adMealStarter = async function () {
+    if (!ADMIN_ML_CACHE) return;
+    var have = {}; ADMIN_ML_CACHE.forEach(function (m) { have[m.name.toLowerCase()] = 1; });
+    var add = []; STARTER.forEach(function (d) { if (have[d[0].toLowerCase()]) return; var m = starterMeal(d); if (m) add.push(m); });
+    if (!add.length) { tst('All starter meals are already in the main library'); return; }
+    var ok = await admConfirm({ title: '⚡ Add ' + add.length + ' starter meals', body: 'Breakfasts, lunches, dinners, snacks and pre/post-workout meals built from everyday ingredients, with nutrition worked out for you. Every user will see them. You can edit or remove any of them afterwards.', ok: 'Add ' + add.length + ' meals' });
+    if (!ok) return;
+    var before = ADMIN_ML_CACHE.length; ADMIN_ML_CACHE = ADMIN_ML_CACHE.concat(add);
+    if (await mlPersist('MEAL_IMPORTED', 'starter-pack', { count: before }, { count: ADMIN_ML_CACHE.length })) tst('✅ Added ' + add.length + ' starter meals');
+    else { ADMIN_ML_CACHE = ADMIN_ML_CACHE.slice(0, before); renderDiet(); }
+  };
+  window.adMealImportMine = async function () {
+    if (!ADMIN_ML_CACHE) return;
+    var mine = (typeof S !== 'undefined' && S.mealLibrary) || [], have = {}; ADMIN_ML_CACHE.forEach(function (m) { have[m.name.toLowerCase()] = 1; });
+    var add = []; mine.forEach(function (m) { var nm = String(m.name || '').trim(); if (!nm || have[nm.toLowerCase()]) return; have[nm.toLowerCase()] = 1; add.push(mlClean(Object.assign({}, m, { id: mlNewId() }))); });
+    if (!add.length) { tst('Nothing new to import from your own meals'); return; }
+    var ok = await admConfirm({ title: '⇪ Import ' + add.length + ' of your meals', body: 'Copies the meals you saved in your own app library into the main library (names already there are skipped). Every user will see them.', ok: 'Import ' + add.length });
+    if (!ok) return;
+    var before = ADMIN_ML_CACHE.length; ADMIN_ML_CACHE = ADMIN_ML_CACHE.concat(add);
+    if (await mlPersist('MEAL_IMPORTED', 'bulk', { count: before }, { count: ADMIN_ML_CACHE.length })) tst('✅ Imported ' + add.length + ' meals');
+    else { ADMIN_ML_CACHE = ADMIN_ML_CACHE.slice(0, before); renderDiet(); }
+  };
+
+  /* ===================================================================
+     5. DIET — ingredient editor
+     =================================================================== */
+  var UNITS = ['g', 'pcs', 'ml', 'kg', 'oz', 'tbsp', 'tsp'];
+  window.adIngEdit = function (id) {
+    if (!ADMIN_ING_CACHE) return;
+    var i = id ? ADMIN_ING_CACHE.filter(function (x) { return x.id === id; })[0] : null; if (id && !i) return;
+    IE = { id: i ? i.id : null, name: i ? i.name : '', img: i ? (i.img || '') : '', base: i ? i.baseWeight : 100, unit: i ? i.unit : 'g', cal: i ? i.cal : 0, pro: i ? i.pro : 0, carb: i ? i.carb : 0, fat: i ? i.fat : 0, fiber: i ? i.fiber : 0 };
+    imgHandler = 'ieImg';
+    openSheet(sheetHTML({
+      hero: im(IX.forIng({ img: IE.img, name: IE.name }), 'lb-hi', IE.name),
+      head: '<input class="ad-title" id="adName" type="text" maxlength="80" placeholder="Ingredient name" autocomplete="off" value="' + esc(IE.name) + '" oninput="ieSet(\'name\',this.value)">',
+      body: '<div class="ad-note">Main ingredients are read-only for users. They can use them in their meals and log them by amount, or copy one to make their own.</div>'
+        + imgField(IE.img, 'ieImg')
+        + '<div class="lb-hd">Base amount</div><div class="ad-two"><label class="ad-n"><span>Amount</span><div><input class="inp" id="adBase" type="number" min="1" step="any" value="' + esc(IE.base) + '" oninput="ieSet(\'base\',this.value)"></div></label>'
+        + '<label class="ad-n"><span>Unit</span><div><select class="inp" id="adUnit" onchange="ieSet(\'unit\',this.value)">' + UNITS.map(function (u) { return '<option' + (u === IE.unit ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></div></label></div>'
+        + '<div class="lb-hd">Nutrition facts <span class="ad-cnt" id="adPer"></span></div><div class="lb-rings" id="adRings"></div><div class="lb-rcap">Share of a user’s daily goals for one base amount</div>'
+        + '<div class="ad-nut">' + ['cal:Calories:kcal:1', 'pro:Protein:g:0.1', 'carb:Carbs:g:0.1', 'fat:Fat:g:0.1', 'fiber:Fiber:g:0.1'].map(function (x) { var p = x.split(':'); return '<label class="ad-n"><span>' + p[1] + '</span><div><input class="inp" id="adI_' + p[0] + '" type="number" min="0" step="' + p[3] + '" inputmode="decimal" value="' + (IE[p[0]] || '') + '" placeholder="0" oninput="ieSet(\'' + p[0] + '\',this.value)"><u>' + p[2] + '</u></div></label>'; }).join('') + '</div>',
+      foot: (IE.id ? '<button type="button" class="lb-fb del" onclick="adIngDel()" aria-label="Move to Trash">' + ICON.trash + '</button>' : '') + '<button type="button" class="lb-fb" onclick="adClose()">Cancel</button><button type="button" class="lb-fb pri" onclick="adIngSave()">' + (IE.id ? 'Save changes' : 'Add to main library') + '</button>'
+    }));
+    ieSync(); heroUpdate(IX.forIng({ name: IE.name }), IE.img);
+    if (!IE.id) setTimeout(function () { var n = $('adName'); if (n) { try { n.focus({ preventScroll: true }); } catch (e) { } } }, 320);
+  };
+  function ieSync() {
+    var rg = $('adRings'); if (rg && L.ringsHTML) rg.innerHTML = L.ringsHTML(num(IE.cal), num(IE.pro), num(IE.carb), num(IE.fat));
+    var p = $('adPer'); if (p) p.textContent = 'per ' + (num(IE.base) || 100) + IE.unit;
+  }
+  window.ieSet = function (k, v) { if (!IE) return; IE[k] = (k === 'name' || k === 'unit') ? v : (v === '' ? '' : num(v)); ieSync(); };
+  window.ieImg = function (v) { if (!IE) return; IE.img = v; heroUpdate(IX.forIng({ name: IE.name }), v); };
+  window.adIngSave = async function () {
+    if (!IE) return; var E = IE, name = String(E.name || '').trim();
+    if (!name) { tst('Give the ingredient a name'); return; }
+    if (E.img && !(IX && IX.clean(E.img))) { tst('That image link does not look right'); return; }
+    if (ADMIN_ING_CACHE.some(function (x) { return x.id !== E.id && x.name.toLowerCase() === name.toLowerCase(); })) { tst('Another main ingredient already has this name'); return; }
+    var rec = _ingClean({ id: E.id || _ingNewId(), name: name, baseWeight: E.base, unit: E.unit, cal: E.cal, pro: E.pro, carb: E.carb, fat: E.fat, fiber: E.fiber, img: E.img });
+    var ix = E.id ? ADMIN_ING_CACHE.findIndex(function (x) { return x.id === E.id; }) : -1, before = ix >= 0 ? ADMIN_ING_CACHE[ix] : null;
+    if (ix >= 0) ADMIN_ING_CACHE[ix] = rec; else ADMIN_ING_CACHE.push(rec);
+    if (await adminIngPersist(before ? 'INGREDIENT_UPDATED' : 'INGREDIENT_CREATED', rec.id, before, rec)) { adClose(); tst('✅ “' + rec.name + '” saved to the main library'); }
+    else { if (ix >= 0) ADMIN_ING_CACHE[ix] = before; else ADMIN_ING_CACHE.pop(); renderDiet(); }
+  };
+  window.adIngDel = async function () { if (!IE || !IE.id) return; var id = IE.id; adClose(); await admLibTrash('ing', [id]); };
+
+  /* ===================================================================
+     6. WORKOUT — data
+     =================================================================== */
+  function cfgClean(d) {
+    d = d || {}; var o = { routines: null, plan: null, over: {} };
+    if (Array.isArray(d.routines)) o.routines = d.routines.filter(function (r) { return r && r.id && r.name && Array.isArray(r.items); }).map(function (r) { return { id: String(r.id), name: String(r.name).slice(0, 40), note: String(r.note || '').slice(0, 80), items: r.items }; });
+    if (d.plan && Array.isArray(d.plan.days) && d.plan.days.length === 7) o.plan = { auto: d.plan.auto !== false, days: d.plan.days.map(function (x) { return typeof x === 'string' ? x : ''; }) };
+    if (d.over && typeof d.over === 'object') Object.keys(d.over).forEach(function (k) { var v = d.over[k] || {}, c = {}; if (IX && IX.clean(v.img)) c.img = IX.clean(v.img); if (v.d) c.d = String(v.d).slice(0, 400); if (v.hide) c.hide = true; if (Object.keys(c).length) o.over[k] = c; });
+    return o;
+  }
+  async function loadCfg() {
+    var snap = await window._fsGetDoc(window._fsDoc(window._db, 'global', 'workoutConfig'));
+    AD.cfg = cfgClean(snap.exists() ? snap.data() : null); AD.planDraft = null;
+  }
+  async function cfgPersist(action, target, before, after) {
+    try {
+      var doc = JSON.parse(JSON.stringify({ routines: AD.cfg.routines, plan: AD.cfg.plan, over: AD.cfg.over, updatedAt: iso(), updatedBy: who() }));
+      await window._fsSetDoc(window._fsDoc(window._db, 'global', 'workoutConfig'), doc);
+      try { window._setWkConfig(doc); } catch (e) { }
+      renderWorkoutAdmin(); audit(action, 'workoutConfig', target, before, after);
+      return true;
+    } catch (e) { console.error(e); tst('Failed to save (check the Firestore rules for global/)'); return false; }
+  }
+  window.adWkLoad = async function (force) { return adWkLoad(force); };
+  async function adWkLoad(force) {
+    var host = $('adWkBody'); if (!host) { buildSections(); host = $('adWkBody'); } if (!host) return;
+    if (AD.loadedW && !force) { renderWorkoutAdmin(); return; }
+    AD.errW = ''; AD.loadedW = false; host.innerHTML = loadingHTML('Loading the main workout content…');
+    try {
+      if (force || !ADMIN_WK_CACHE) await loadAdminWorkouts(true);
+      if (!ADMIN_WK_CACHE) throw new Error('Main exercises could not be read');
+      await loadCfg(); AD.loadedW = true;
+    } catch (e) { console.error(e); AD.errW = (e && e.message) || String(e); }
+    renderWorkoutAdmin();
+  }
+
+  /* ---- the effective exercise list (built-ins with the owner's overrides + owner-added) ---- */
+  function exAll() {
+    var ov = AD.cfg.over || {}, out = [];
+    (typeof WK_LIB !== 'undefined' ? WK_LIB : []).forEach(function (t) { var o = ov[t.key] || {}; out.push({ key: t.key, g: t.g, n: t.n, t: t.t, m: t.m, p: t.p, d: o.d || t.d, img: o.img || '', hide: !!o.hide, builtin: true, baseD: t.d }); });
+    (ADMIN_WK_CACHE || []).forEach(function (g) { out.push({ key: 'g' + g.id, id: g.id, g: g.g, n: g.n, t: g.t, m: g.m || [], p: g.p || [], d: g.d || '', img: g.img || '', global: true }); });
+    return out;
+  }
+  function exByKey(k) { return exAll().filter(function (x) { return x.key === k; })[0]; }
+  function tplByName(n) { n = String(n || '').toLowerCase(); var a = (typeof wkTplAll === 'function') ? wkTplAll() : [], i; for (i = 0; i < a.length; i++) if (String(a[i].n).toLowerCase() === n) return a[i]; return null; }
+
+  /* ===================================================================
+     7. WORKOUT — screen
+     =================================================================== */
+  function rtList() {
+    if (AD.cfg.routines) return AD.cfg.routines;
+    return (DX.builtinRoutines ? DX.builtinRoutines() : []).map(function (r) { return { id: r.key, name: r.name, note: r.note, items: r.items }; });
+  }
+  function renderWorkoutAdmin() {
+    var host = $('adWkBody'); if (!host) return;
+    if (AD.errW) { host.innerHTML = errHTML(AD.errW, 'adWkLoad(true)'); return; }
+    if (!ADMIN_WK_CACHE) { host.innerHTML = loadingHTML('Loading the main workout content…'); return; }
+    keepFocus(host, function () {
+      var nEx = exAll().length;
+      host.innerHTML = head('Workout', 'The main exercises, default routines and the default weekly plan. Users see them <b>read-only</b> — they add their own exercises and routines, or customise a copy.', 'adWkLoad(true)')
+        + seg([['ex', 'Exercises', nEx], ['rt', 'Routines', rtList().length], ['plan', 'Weekly plan']], AD.wtab, 'adWTab')
+        + (AD.wtab === 'ex' ? exercisesHTML() : (AD.wtab === 'rt' ? routinesHTML() : planHTML()));
+    });
+    if (AD.wtab === 'ex') admSync('wk');
+  }
+  window.adWTab = function (t) { AD.wtab = t; renderWorkoutAdmin(); };
+
+  function xCard(t) {
+    var k = esc(t.key), P = t.p || [];
+    var pills = DX.pillsFor ? DX.pillsFor(t) : '';
+    return '<div class="lb-card dw-xc ad-card' + (t.hide ? ' ad-hidden' : '') + '"' + (t.global ? ' data-adm-row' : '') + ' onclick="adExEdit(\'' + k + '\')" role="button" tabindex="0"><div class="lb-cimg">' + im(IX.forEx(t), '', t.n)
+      + (t.global ? '<span class="ad-cb" onclick="event.stopPropagation()">' + admCb('wk', t.id) + '</span>' : '')
+      + (t.hide ? '<span class="dw-tag">HIDDEN</span>' : (t.global ? '<span class="dw-tag">ADDED</span>' : '')) + (t.img ? '' : '<span class="ad-no">No image link</span>') + '</div>'
+      + '<div class="lb-cm"><b>' + esc(t.n) + '</b><span class="dt-base">' + esc(t.g) + ' · ' + esc(WK_TYPES[t.t] ? WK_TYPES[t.t].label : t.t) + '</span><div class="lb-nps">' + pills + '</div></div>'
+      + '<button type="button" class="lb-cplus" onclick="event.stopPropagation();adExEdit(\'' + k + '\')" aria-label="Edit ' + esc(t.n) + '">' + ICON.pen + '</button></div>';
+  }
+  function exercisesHTML() {
+    var all = exAll(), q = AD.xq.toLowerCase().trim(), part = AD.xpart;
+    var list = all.filter(function (t) {
+      if (part === 'Added') return !!t.global; if (part === 'Hidden') return !!t.hide; if (part === 'NoImg') return !t.img;
+      if (part !== 'All' && t.g !== part && (t.m || []).indexOf(part) < 0) return false;
+      return !q || t.n.toLowerCase().indexOf(q) >= 0 || (t.m || []).join(' ').toLowerCase().indexOf(q) >= 0 || String(t.g).toLowerCase().indexOf(q) >= 0;
+    });
+    if (part !== 'All' && ['Added', 'Hidden', 'NoImg'].indexOf(part) < 0) list.sort(function (a, b) { return (b.g === part) - (a.g === part); });
+    else if (part === 'All') list.sort(function (a, b) { return (b.global ? 1 : 0) - (a.global ? 1 : 0); });
+    ADM_VIS.wk = list.filter(function (t) { return t.global; }).map(function (t) { return t.id; }); admPrune('wk', (ADMIN_WK_CACHE || []).map(function (g) { return g.id; }));
+    var nAdd = all.filter(function (t) { return t.global; }).length, nHid = all.filter(function (t) { return t.hide; }).length, nNo = all.filter(function (t) { return !t.img; }).length, shown = list.slice(0, AD.xlimit);
+    var chips = [['All', 'All'], ['Added', '★ Added by me' + (nAdd ? ' (' + nAdd + ')' : '')], ['Hidden', 'Hidden' + (nHid ? ' (' + nHid + ')' : '')], ['NoImg', 'No image (' + nNo + ')']].concat(WK_PARTS.map(function (p) { return [p, p]; }))
+      .map(function (x) { return '<button type="button" class="lb-chip' + (part === x[0] ? ' on' : '') + '" onclick="adXpart(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
+    return topBar('adXq', 'Search exercises, muscles…', AD.xq, 'adXq', '<button type="button" class="lb-act pri" onclick="adExEdit(null)">' + ICON.plus + '<span>New exercise</span></button>')
+      + '<div class="lb-chips ad-scroll">' + chips + '</div>'
+      + '<div class="lb-sum"><span><b>' + list.length + '</b> exercise' + (list.length === 1 ? '' : 's') + ' · built-in ones can be given an image, a better guide, or hidden</span></div>'
+      + (nAdd ? admBarHTML('wk') : '')
+      + (shown.length ? '<div class="lb-grid">' + shown.map(xCard).join('') + '</div>' : '<div class="lb-none">No exercise matches.</div>')
+      + (list.length > shown.length ? '<button type="button" class="lb-more" onclick="adXmore()">Show more (' + (list.length - shown.length) + ')</button>' : '');
+  }
+  window.adXq = function (v) { AD.xq = v || ''; AD.xlimit = 24; renderWorkoutAdmin(); };
+  window.adXpart = function (p) { AD.xpart = p; AD.xlimit = 24; renderWorkoutAdmin(); };
+  window.adXmore = function () { AD.xlimit += 24; renderWorkoutAdmin(); };
+
+  /* ---- exercise editor ---- */
+  var PLBL = { strength: ['SETS', 'REPS', 'REST (sec)'], bodyweight: ['SETS', 'REPS', 'REST (sec)'], timed: ['SETS', 'HOLD (sec)', 'REST (sec)'], interval: ['ROUNDS', 'WORK (sec)', 'REST (sec)'], cardio: ['MINUTES', 'INTENSITY', ''], flex: ['MINUTES', '', ''] };
+  var PDEF = { strength: [4, '8-10', 90], bodyweight: [3, '12', 60], timed: [3, 45, 45], interval: [6, 30, 30], cardio: [30, 'Moderate'], flex: [10] };
+  window.adExEdit = function (key) {
+    var t = key ? exByKey(key) : null; if (key && !t) return;
+    XS = t ? { key: t.key, builtin: !!t.builtin, id: t.id || null, n: t.n, g: t.g, t: t.t, m: (t.m || [t.g]).slice(), p: (t.p || []).slice(), d: t.d || '', img: t.img || '', hide: !!t.hide, baseD: t.baseD || '' }
+      : { key: null, builtin: false, id: null, n: '', g: 'Chest', t: 'strength', m: ['Chest'], p: PDEF.strength.slice(), d: '', img: '', hide: false };
+    imgHandler = 'xsImg'; xsRender(true);
+  };
+  function xsPreview() { return IX.forEx({ n: XS.n, g: XS.g, t: XS.t }); }
+  function xsBody() {
+    var X = XS, lb = PLBL[X.t] || PLBL.strength, b = X.builtin;
+    var h = '<div class="ad-note">' + (b ? 'A <b>built-in</b> exercise. You can give it an image, a better how-to guide, or hide it from users. Name, body part and defaults stay as they ship.'
+      : 'Owner-added exercises appear in every user’s <b>Workout → Exercises</b>, read-only. Users can add them to a day or customise their own copy.') + '</div>';
+    h += imgField(X.img, 'xsImg');
+    if (!b) {
+      h += '<div class="lb-hd">Details</div><div class="ad-two"><label class="ad-n"><span>Body part</span><div><select class="inp" onchange="xsSet(\'g\',this.value)">' + WK_PARTS.map(function (p) { return '<option' + (p === X.g ? ' selected' : '') + '>' + p + '</option>'; }).join('') + '</select></div></label>'
+        + '<label class="ad-n"><span>Type</span><div><select class="inp" onchange="xsSet(\'t\',this.value)">' + WK_TYPE_ORDER.map(function (k) { return '<option value="' + k + '"' + (k === X.t ? ' selected' : '') + '>' + WK_TYPES[k].label + '</option>'; }).join('') + '</select></div></label></div>'
+        + '<div class="lb-hd">Also trains</div><div class="lb-chips">' + WK_PARTS.map(function (p) { return '<button type="button" class="lb-chip' + (X.m.indexOf(p) >= 0 ? ' on' : '') + '" onclick="xsMus(\'' + p + '\')">' + p + '</button>'; }).join('') + '</div>'
+        + '<div class="lb-hd">Default sets</div><div class="ad-three">' + [0, 1, 2].map(function (i) { return lb[i] ? '<label class="ad-n"><span>' + lb[i] + '</span><div><input class="inp" type="text" value="' + esc(X.p[i] == null ? '' : X.p[i]) + '" oninput="xsP(' + i + ',this.value)"></div></label>' : '<span></span>'; }).join('') + '</div>';
+    } else {
+      h += '<div class="lb-hd">Exercise</div><div class="ad-fact"><b>' + esc(X.g) + '</b> · ' + esc(WK_TYPES[X.t] ? WK_TYPES[X.t].label : X.t) + ' · ' + esc((X.m || []).join(', ')) + '</div>'
+        + '<label class="dw-sw ad-auto"><input type="checkbox" id="adHide" ' + (X.hide ? 'checked' : '') + ' onchange="xsHide(this.checked)"><i></i><span>Hide this exercise from users</span></label>';
+    }
+    h += '<div class="lb-hd">How to do it</div><textarea class="inp ad-ta" rows="4" maxlength="' + (b ? 400 : 220) + '" placeholder="Key cues, form tips…" oninput="xsD(this.value)">' + esc(X.d) + '</textarea>';
+    if (b && X.baseD && X.d !== X.baseD) h += '<button type="button" class="adm-btn ad-reset" onclick="xsResetD()">↺ Use the built-in guide</button>';
+    return h;
+  }
+  function xsRender(first) {
+    var X = XS, hero = im(xsPreview(), 'lb-hi', X.n);
+    var foot = (X.key && X.builtin && AD.cfg.over[X.key] ? '<button type="button" class="lb-fb" onclick="xsReset()">↺ Reset</button>' : '')
+      + (X.id ? '<button type="button" class="lb-fb del" onclick="xsDel()" aria-label="Move to Trash">' + ICON.trash + '</button>' : '')
+      + '<button type="button" class="lb-fb" onclick="adClose()">Cancel</button><button type="button" class="lb-fb pri" onclick="xsSave()">' + (X.key ? 'Save changes' : 'Add exercise') + '</button>';
+    var head = X.builtin ? '<h3 class="ad-title ro">' + esc(X.n) + '</h3>' : '<input class="ad-title" id="adName" type="text" maxlength="80" placeholder="Exercise name" autocomplete="off" value="' + esc(X.n) + '" oninput="xsSet(\'n\',this.value,1)">';
+    var scroll = 0; var sc = $('adOv') && $('adOv').querySelector('.lb-scroll'); if (sc && !first) scroll = sc.scrollTop;
+    openSheet(sheetHTML({ hero: hero, head: head, body: xsBody(), foot: foot }));
+    if (scroll) { var s2 = $('adOv').querySelector('.lb-scroll'); if (s2) s2.scrollTop = scroll; }
+    heroUpdate(xsPreview(), X.img);
+  }
+  window.xsSet = function (k, v, quiet) {
+    if (!XS) return; XS[k] = v;
+    if (quiet) { if (k === 'n') { var a = $('adHero') && $('adHero').querySelector('img'); if (a) a.alt = v; } return; }
+    if (k === 't') XS.p = (PDEF[v] || [3, '10', 60]).slice();
+    if (k === 'g' && XS.m.indexOf(v) < 0) XS.m.unshift(v);
+    xsRender();
+  };
+  window.xsMus = function (p) { if (!XS) return; var i = XS.m.indexOf(p); if (i >= 0) { if (XS.m.length > 1) XS.m.splice(i, 1); } else XS.m.push(p); xsRender(); };
+  window.xsP = function (i, v) { if (XS) XS.p[i] = v; };
+  window.xsD = function (v) { if (XS) XS.d = v; };
+  window.xsImg = function (v) { if (!XS) return; XS.img = v; heroUpdate(xsPreview(), v); };
+  window.xsHide = function (on) { if (XS) XS.hide = !!on; };
+  window.xsResetD = function () { if (XS) { XS.d = XS.baseD; xsRender(); } };
+  window.xsReset = async function () {
+    if (!XS || !XS.builtin) return; var k = XS.key, before = AD.cfg.over[k]; delete AD.cfg.over[k];
+    if (await cfgPersist('WORKOUT_EXERCISE_RESET', k, before, null)) { adClose(); tst('Back to the built-in exercise'); } else AD.cfg.over[k] = before;
+  };
+  window.xsDel = async function () { if (!XS || !XS.id) return; var id = XS.id; adClose(); await admLibTrash('wk', [id]); };
+  window.xsSave = async function () {
+    if (!XS) return; var X = XS;
+    if (X.img && !(IX && IX.clean(X.img))) { tst('That image link does not look right'); return; }
+    if (X.builtin) {
+      var before = AD.cfg.over[X.key] || null, o = {};
+      if (IX.clean(X.img)) o.img = IX.clean(X.img);
+      if (String(X.d || '').trim() && String(X.d).trim() !== X.baseD) o.d = String(X.d).trim().slice(0, 400);
+      if (X.hide) o.hide = true;
+      if (Object.keys(o).length) AD.cfg.over[X.key] = o; else delete AD.cfg.over[X.key];
+      if (await cfgPersist('WORKOUT_EXERCISE_UPDATED', X.key, before, o)) { adClose(); tst('✅ “' + X.n + '” updated for every user'); }
+      else { if (before) AD.cfg.over[X.key] = before; else delete AD.cfg.over[X.key]; renderWorkoutAdmin(); }
+      return;
+    }
+    var n = String(X.n || '').trim().slice(0, 80); if (!n) { tst('Give the exercise a name'); return; }
+    var dup = exAll().some(function (t) { return t.n.toLowerCase() === n.toLowerCase() && t.id !== X.id; }); if (dup) { tst('An exercise with this name already exists'); return; }
+    var p = X.p.slice();
+    if (X.t === 'strength' || X.t === 'bodyweight') p = [Math.max(1, parseInt(p[0]) || 3), String(p[1] || '10'), Math.max(0, num(p[2]) || 60)];
+    else if (X.t === 'timed' || X.t === 'interval') p = [Math.max(1, parseInt(p[0]) || 3), Math.max(1, num(p[1]) || 30), Math.max(0, num(p[2]) || 30)];
+    else if (X.t === 'cardio') p = [Math.max(1, num(p[0]) || 20), (typeof WK_INTENSITY !== 'undefined' && WK_INTENSITY.indexOf(p[1]) >= 0) ? p[1] : 'Moderate'];
+    else p = [Math.max(1, num(p[0]) || 10)];
+    var rec = { id: X.id || ('wk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), g: X.g, n: n, t: X.t, m: X.m.slice(), p: p, d: String(X.d || '').trim().slice(0, 220) };
+    var u = IX.clean(X.img); if (u) rec.img = u;
+    var ix = X.id ? ADMIN_WK_CACHE.findIndex(function (g) { return g.id === X.id; }) : -1, prev = ix >= 0 ? ADMIN_WK_CACHE[ix] : null;
+    if (ix >= 0) ADMIN_WK_CACHE[ix] = rec; else ADMIN_WK_CACHE.push(rec);
+    if (await adminWkPersist(prev ? 'WORKOUT_TEMPLATE_UPDATED' : 'WORKOUT_TEMPLATE_CREATED', rec.id, prev, rec)) { adClose(); tst('✅ “' + rec.n + '” saved for every user'); }
+    else { if (ix >= 0) ADMIN_WK_CACHE[ix] = prev; else ADMIN_WK_CACHE.pop(); renderWorkoutAdmin(); }
+  };
+
+  /* ===================================================================
+     8. WORKOUT — routines
+     =================================================================== */
+  function rtCard(r) {
+    var thumbs = r.items.slice(0, 3).map(function (e) { var t = tplByName(e.name) || { n: e.name, g: (e.muscles && e.muscles[0]) || e.muscle, t: e.type }; return '<span class="dw-rtt">' + im(IX.forEx(t), '', e.name) + '</span>'; }).join('');
+    var parts = DX.partsOf ? DX.partsOf(r.items).slice(0, 4).join(' · ') : '';
+    return '<div class="dw-rt ad-rt"><div class="dw-rtm">' + thumbs + '</div><div class="dw-rti"><b>' + esc(r.name) + ' <span class="dw-tag s">DEFAULT</span></b><span>' + r.items.length + ' exercises · ~' + (DX.estMin ? DX.estMin(r.items) : 0) + ' min</span><span class="dw-rtp">' + esc(parts || r.note || '') + '</span></div>'
+      + '<div class="dw-rtb"><button type="button" class="wk-btn sm primary" onclick="adRtEdit(\'' + esc(r.id) + '\')">' + (I2.pen || '') + ' EDIT</button><button type="button" class="wk-btn sm danger" onclick="adRtDel(\'' + esc(r.id) + '\')" aria-label="Delete ' + esc(r.name) + '">' + (I2.trash || '') + '</button></div></div>';
+  }
+  function routinesHTML() {
+    var rs = rtList(), custom = !!AD.cfg.routines;
+    return '<div class="ad-bar"><div class="ad-bt"><b>Default routines</b><span>' + (custom ? 'Your own list — every user sees exactly these as the default routines.' : 'Showing the built-in six. Edit one, or add a new routine, and the whole list becomes yours.') + '</span></div>'
+      + '<div class="ad-bb"><button type="button" class="lb-act pri" onclick="adRtEdit(null)">' + ICON.plus + '<span>New routine</span></button>' + (custom ? '<button type="button" class="adm-btn" onclick="adRtReset()">↺ Back to built-in six</button>' : '') + '</div></div>'
+      + (rs.length ? '<div class="dw-rtl ad-rtl">' + rs.map(rtCard).join('') + '</div>' : '<div class="lb-none">No default routines — new users start with an empty day. Add one above.</div>');
+  }
+  function rtMaterialize() { if (!AD.cfg.routines) AD.cfg.routines = rtList().map(function (r) { return { id: r.id, name: r.name, note: r.note || '', items: JSON.parse(JSON.stringify(r.items)) }; }); }
+  window.adRtEdit = function (id) {
+    var r = id ? rtList().filter(function (x) { return x.id === id; })[0] : null; if (id && !r) return;
+    AR = { id: r ? r.id : null, name: r ? r.name : '', note: r ? (r.note || '') : '', items: r ? JSON.parse(JSON.stringify(r.items)) : [] };
+    arRender(true);
+  };
+  function arRows() {
+    var R = AR;
+    return R.items.map(function (e, i) {
+      var t = tplByName(e.name) || { n: e.name, g: (e.muscles && e.muscles[0]) || e.muscle, t: e.type }, hasSets = (typeof wkHasSets === 'function') && wkHasSets(e.type);
+      var f1 = hasSets ? '<label><span>' + (e.type === 'interval' ? 'Rounds' : 'Sets') + '</span><input type="number" min="1" value="' + esc(e.sets == null ? '' : e.sets) + '" oninput="arSet(' + i + ',\'sets\',this.value)"></label>' : '<label><span>Minutes</span><input type="number" min="1" value="' + esc(e.dur == null ? '' : e.dur) + '" oninput="arSet(' + i + ',\'dur\',this.value)"></label>';
+      var f2 = (e.type === 'strength' || e.type === 'bodyweight') ? '<label><span>Reps</span><input type="text" value="' + esc(e.reps == null ? '' : e.reps) + '" oninput="arSet(' + i + ',\'reps\',this.value)"></label>' : (e.type === 'timed' ? '<label><span>Hold s</span><input type="number" min="1" value="' + esc(e.hold == null ? '' : e.hold) + '" oninput="arSet(' + i + ',\'hold\',this.value)"></label>' : (e.type === 'interval' ? '<label><span>Work s</span><input type="number" min="1" value="' + esc(e.work == null ? '' : e.work) + '" oninput="arSet(' + i + ',\'work\',this.value)"></label>' : ''));
+      return '<div class="dw-er"><div class="lb-th">' + im(IX.forEx(t), '', e.name) + '</div><div class="dw-erm"><b>' + esc(e.name) + '</b><span>' + esc(((e.muscles && e.muscles[0]) || e.muscle || '') + ' · ' + (WK_TYPES[e.type] ? WK_TYPES[e.type].label : e.type)) + '</span><div class="dw-erf">' + f1 + f2 + '</div></div>'
+        + '<div class="dw-ero"><button type="button" onclick="arMove(' + i + ',-1)" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>' + (I2.up || '↑') + '</button><button type="button" onclick="arMove(' + i + ',1)" aria-label="Move down"' + (i === R.items.length - 1 ? ' disabled' : '') + '>' + (I2.down || '↓') + '</button><button type="button" class="del" onclick="arDel(' + i + ')" aria-label="Remove">' + (I2.close || '×') + '</button></div></div>';
+    }).join('') || '<div class="lb-none">No exercises yet — add some below.</div>';
+  }
+  function arRender(first) {
+    var R = AR;
+    var body = '<div class="ad-note">A <b>default routine</b> — every user sees it in <b>Workout → Plan</b>, and the weekly plan loads it onto the right day. Users can customise their own copy; yours never changes.</div>'
+      + '<div class="ad-f"><label for="arName">Routine name</label><input class="inp" id="arName" type="text" maxlength="40" placeholder="e.g. Push Day" value="' + esc(R.name) + '" oninput="arName(this.value)"></div>'
+      + '<div class="ad-f"><label for="arNote">Short description <em>(optional)</em></label><input class="inp" id="arNote" type="text" maxlength="80" placeholder="e.g. Chest · Shoulders · Triceps" value="' + esc(R.note) + '" oninput="arNote(this.value)"></div>'
+      + '<div class="lb-hd">Exercises <span class="ad-cnt" id="arCnt"></span></div><div class="dw-el" id="arRows">' + arRows() + '</div>'
+      + '<button type="button" class="lb-act ad-addx" onclick="adPick()">' + ICON.plus + '<span>Add exercise</span></button>';
+    var sc = $('adOv') && $('adOv').querySelector('.lb-scroll'), keep = sc && !first ? sc.scrollTop : 0;
+    openSheet('<div class="ad-ph"><b>' + (R.id ? 'Edit routine' : 'New routine') + '</b><button type="button" class="lb-x" onclick="adClose()" aria-label="Close">' + ICON.close + '</button></div><div class="lb-scroll"><div class="lb-body">' + body + '</div></div>'
+      + '<div class="lb-foot">' + (R.id ? '<button type="button" class="lb-fb del" onclick="adRtDelCur()" aria-label="Delete routine">' + ICON.trash + '</button>' : '') + '<button type="button" class="lb-fb" onclick="adClose()">Cancel</button><button type="button" class="lb-fb pri" onclick="arSave()">' + (R.id ? 'Save routine' : 'Add routine') + '</button></div>');
+    if (keep) { var s2 = $('adOv').querySelector('.lb-scroll'); if (s2) s2.scrollTop = keep; }
+    arCount();
+  }
+  function arCount() { var c = $('arCnt'); if (c && AR) c.textContent = AR.items.length + ' · ~' + (DX.estMin ? DX.estMin(AR.items) : 0) + ' min'; }
+  function arRefreshRows() { var r = $('arRows'); if (r) r.innerHTML = arRows(); arCount(); }
+  window.arName = function (v) { if (AR) AR.name = v; };
+  window.arNote = function (v) { if (AR) AR.note = v; };
+  window.arSet = function (i, k, v) { if (AR && AR.items[i]) AR.items[i][k] = (k === 'reps') ? v : (v === '' ? '' : num(v)); arCount(); };
+  window.arMove = function (i, d) { var a = AR.items, j = i + d; if (j < 0 || j >= a.length) return; var t = a[i]; a[i] = a[j]; a[j] = t; arRefreshRows(); };
+  window.arDel = function (i) { AR.items.splice(i, 1); arRefreshRows(); };
+  window.arSave = async function () {
+    if (!AR) return; var R = AR, nm = String(R.name || '').trim().slice(0, 40);
+    if (!nm) { tst('Name the routine'); return; } if (!R.items.length) { tst('Add at least one exercise'); return; }
+    var prevRoutines = AD.cfg.routines ? JSON.parse(JSON.stringify(AD.cfg.routines)) : null;
+    rtMaterialize();
+    var rec = { id: R.id || ('a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4)), name: nm, note: String(R.note || '').trim().slice(0, 80), items: R.items.map(function (e) { var c = JSON.parse(JSON.stringify(e)); delete c.id; delete c.done; delete c.setsDone; delete c.doneAt; return c; }) };
+    var ix = AD.cfg.routines.findIndex(function (x) { return x.id === rec.id; }); if (ix >= 0) AD.cfg.routines[ix] = rec; else AD.cfg.routines.push(rec);
+    if (await cfgPersist(ix >= 0 ? 'WORKOUT_ROUTINE_UPDATED' : 'WORKOUT_ROUTINE_CREATED', rec.id, null, { name: rec.name, items: rec.items.length })) { adClose(); tst('✅ “' + rec.name + '” saved — users see it as a default routine'); }
+    else { AD.cfg.routines = prevRoutines; renderWorkoutAdmin(); }
+  };
+  window.adRtDelCur = function () { if (AR && AR.id) { var id = AR.id; adClose(); adRtDel(id); } };
+  window.adRtDel = async function (id) {
+    var r = rtList().filter(function (x) { return x.id === id; })[0]; if (!r) return;
+    var ok = await admConfirm({ title: 'Delete “' + esc(r.name) + '”?', body: 'It stops being a default routine for everyone. Users who already customised it keep their own copy. Days of the default weekly plan that used it become rest days.', ok: 'Delete routine', danger: true });
+    if (!ok) return;
+    var prevR = AD.cfg.routines ? JSON.parse(JSON.stringify(AD.cfg.routines)) : null, prevP = AD.cfg.plan ? JSON.parse(JSON.stringify(AD.cfg.plan)) : null;
+    rtMaterialize(); AD.cfg.routines = AD.cfg.routines.filter(function (x) { return x.id !== id; });
+    var ref = 'b:' + id; if (AD.cfg.plan) AD.cfg.plan.days = AD.cfg.plan.days.map(function (d) { return d === ref ? '' : d; });
+    if (await cfgPersist('WORKOUT_ROUTINE_DELETED', id, { name: r.name }, null)) tst('Routine deleted');
+    else { AD.cfg.routines = prevR; AD.cfg.plan = prevP; renderWorkoutAdmin(); }
+  };
+  window.adRtReset = async function () {
+    var ok = await admConfirm({ title: '↺ Back to the built-in six', body: 'Your own default routines are removed and users get the built-in Push, Pull, Leg Day, Cardio & Core, Upper Body and Full Body again.', ok: 'Reset routines', danger: true });
+    if (!ok) return; var prev = AD.cfg.routines; AD.cfg.routines = null;
+    if (await cfgPersist('WORKOUT_ROUTINES_RESET', 'routines', { count: prev && prev.length }, null)) tst('Built-in routines restored'); else { AD.cfg.routines = prev; renderWorkoutAdmin(); }
+  };
+
+  /* ---- exercise picker for the routine editor ---- */
+  var PK = { q: '', part: 'All' };
+  window.adPick = function () { PK = { q: '', part: 'All' }; apRender(true); };
+  function apList() {
+    var q = PK.q.trim().toLowerCase();
+    var items = ((typeof wkTplAll === 'function') ? wkTplAll() : []).filter(function (t) {
+      if (PK.part !== 'All' && t.g !== PK.part && (t.m || []).indexOf(PK.part) < 0) return false;
+      return !q || t.n.toLowerCase().indexOf(q) >= 0 || String(t.g).toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 40);
+    return items.map(function (t) {
+      return '<div class="lb-row"><div class="lb-th">' + im(IX.forEx(t), '', t.n) + '</div><div class="lb-rt"><b>' + esc(t.n) + '</b><span class="lb-l2"><u>' + esc(t.g) + ' · ' + esc(WK_TYPES[t.t] ? WK_TYPES[t.t].label : t.t) + '</u></span></div><button type="button" class="lb-plus" onclick="apAdd(\'' + esc(t.key) + '\')" aria-label="Add ' + esc(t.n) + '">' + ICON.plus + '</button></div>';
+    }).join('') || '<div class="lb-none">No match.</div>';
+  }
+  function apChips() { return ['All'].concat(WK_PARTS).map(function (p) { return '<button type="button" class="lb-chip' + (PK.part === p ? ' on' : '') + '" onclick="apPart(\'' + p + '\')">' + p + '</button>'; }).join(''); }
+  function apRender(open) {
+    if (open) {
+      openSheet('<div class="ad-ph"><b>Add exercises</b><button type="button" class="lb-x" onclick="adClose(2)" aria-label="Close">' + ICON.close + '</button></div><div class="lb-scroll"><div class="lb-body"><label class="lb-search"><span class="lb-si">' + ICON.search + '</span><input class="inp" id="apq" type="search" placeholder="Search exercises…" autocomplete="off" oninput="apQ(this.value)"></label>'
+        + '<div class="lb-chips ad-scroll" id="apChips" style="margin-top:10px">' + apChips() + '</div><div class="lb-rows" id="apList">' + apList() + '</div></div></div><div class="lb-foot"><button type="button" class="lb-fb pri" onclick="adClose(2)" id="apDone">Done</button></div>', 2);
+      setTimeout(function () { var q = $('apq'); if (q) q.focus(); }, 250);
+    } else { var l = $('apList'); if (l) l.innerHTML = apList(); var c = $('apChips'); if (c) c.innerHTML = apChips(); }
+  }
+  window.apQ = function (v) { PK.q = v || ''; apRender(false); };
+  window.apPart = function (p) { PK.part = p; apRender(false); };
+  window.apAdd = function (key) {
+    var t = (typeof wkTplFind === 'function') ? wkTplFind(key) : null; if (!t || !AR) return;
+    AR.items.push(DX.itemFromTpl(t)); arRefreshRows(); PK.n = (PK.n || 0) + 1;
+    var d = $('apDone'); if (d) d.textContent = 'Done (' + PK.n + ' added)'; tst('Added “' + t.n + '”');
+  };
+
+  /* ===================================================================
+     9. WORKOUT — default weekly plan
+     =================================================================== */
+  function planNow() {
+    if (AD.planDraft) return AD.planDraft;
+    var p = AD.cfg.plan; return { auto: p ? p.auto !== false : true, days: p ? p.days.slice() : (DX.DEF_PLAN || ['b:push', 'b:pull', 'b:legs', 'b:core', 'b:upper', 'b:full', '']).slice() };
+  }
+  function planHTML() {
+    var P = planNow(), rs = rtList(), DN = DX.DAYN || ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], dirty = !!AD.planDraft;
+    var rows = DN.map(function (dn, i) {
+      var ref = P.days[i] || '', r = rs.filter(function (x) { return 'b:' + x.id === ref; })[0];
+      var opts = '<option value=""' + (!r ? ' selected' : '') + '>Rest day</option>' + rs.map(function (x) { return '<option value="b:' + esc(x.id) + '"' + (('b:' + x.id) === ref ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+      return '<div class="dw-pd' + (r ? '' : ' rest') + '"><div class="dw-pdn"><b>' + dn.slice(0, 3).toUpperCase() + '</b></div><div class="dw-pdr"><select class="inp" onchange="adPlanSet(' + i + ',this.value)" aria-label="' + dn + ' routine">' + opts + '</select><span>' + (r ? r.items.length + ' exercises · ~' + (DX.estMin ? DX.estMin(r.items) : 0) + ' min' : 'Recovery day') + '</span></div></div>';
+    }).join('');
+    return '<div class="dw-ph"><div><b>Default weekly plan</b><span>New users start with this. Users who never changed their plan follow it automatically; anyone who did keeps theirs.</span></div><label class="dw-sw"><input type="checkbox" ' + (P.auto ? 'checked' : '') + ' onchange="adPlanAuto(this.checked)"><i></i><span>Auto-load</span></label></div>'
+      + '<div class="dw-pdl ad-pdl">' + rows + '</div>'
+      + '<div class="ad-save"><button type="button" class="lb-act pri" id="adPlanSave" onclick="adPlanSave()"' + (dirty ? '' : ' disabled') + '>' + (I2.check || '') + '<span>Save weekly plan</span></button><button type="button" class="adm-btn" onclick="adPlanDiscard()"' + (dirty ? '' : ' disabled') + '>Discard changes</button>'
+      + (AD.cfg.plan ? '<button type="button" class="adm-btn" onclick="adPlanReset()">↺ Back to built-in plan</button>' : '') + '</div>';
+  }
+  window.adPlanSet = function (i, ref) { var P = AD.planDraft || (AD.planDraft = planNow()); P.days[i] = ref || ''; renderWorkoutAdmin(); };
+  window.adPlanAuto = function (on) { var P = AD.planDraft || (AD.planDraft = planNow()); P.auto = !!on; renderWorkoutAdmin(); };
+  window.adPlanDiscard = function () { AD.planDraft = null; renderWorkoutAdmin(); };
+  window.adPlanSave = async function () {
+    if (!AD.planDraft) return; var prev = AD.cfg.plan; AD.cfg.plan = { auto: AD.planDraft.auto !== false, days: AD.planDraft.days.slice() };
+    if (await cfgPersist('WORKOUT_PLAN_UPDATED', 'plan', prev, AD.cfg.plan)) { AD.planDraft = null; renderWorkoutAdmin(); tst('✅ Default weekly plan saved'); } else { AD.cfg.plan = prev; renderWorkoutAdmin(); }
+  };
+  window.adPlanReset = async function () {
+    var ok = await admConfirm({ title: '↺ Back to the built-in plan', body: 'Mon Push · Tue Pull · Wed Legs · Thu Cardio & Core · Fri Upper · Sat Full body · Sun Rest.', ok: 'Reset plan', danger: true });
+    if (!ok) return; var prev = AD.cfg.plan; AD.cfg.plan = null; AD.planDraft = null;
+    if (await cfgPersist('WORKOUT_PLAN_RESET', 'plan', prev, null)) tst('Built-in plan restored'); else { AD.cfg.plan = prev; renderWorkoutAdmin(); }
+  };
+
+  /* ---- boot ---- */
+  function init() { buildSections(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 

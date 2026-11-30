@@ -24572,5 +24572,536 @@ input.ad-title:focus{box-shadow:0 2px 0 0 var(--g)}
 })();
 
 </script>
+<style id="sh-css">
+/* FIT//OS — App shell v20: top-right pill (search + notifications) · hover-expanding rail with Profile/Streak/Theme/Date */
+:root{--sh-ease:cubic-bezier(.4,0,.2,1)}
+
+/* ---------- top bar: nothing but the pill on the right ---------- */
+html:root body .topbar-right{margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:0 !important}
+html:root body .topbar-right>:not(.sh-pill){display:none !important}
+.sh-pill{position:relative;display:flex;align-items:center;height:44px;padding:0 3px;border-radius:999px;background:var(--glass-bg2);border:1px solid var(--glass-border-hi);box-shadow:var(--ds-shadow);transition:border-color .2s,box-shadow .2s;flex:0 0 auto}
+.sh-pill:hover,.sh-pill.open,.sh-search:focus-within{border-color:color-mix(in srgb,var(--g) 55%,var(--glass-border-hi))}
+.sh-search{display:flex;align-items:center;flex-direction:row}
+.sh-in{width:0;opacity:0;padding:0;border:0;background:transparent;outline:0;color:var(--t);font:600 14px/1 var(--ds-font);transition:width .3s var(--sh-ease),opacity .2s,padding .3s var(--sh-ease);min-width:0;-webkit-appearance:none;appearance:none}
+.sh-in::-webkit-search-cancel-button{display:none}
+.sh-in::placeholder{color:var(--t2);font-weight:500}
+.sh-pill:hover .sh-in,.sh-pill.open:not(.nopen) .sh-in,.sh-search:focus-within .sh-in{width:clamp(150px,22vw,260px);opacity:1;padding:0 6px 0 14px}
+.sh-b{position:relative;width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;background:transparent;color:var(--t);display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s;padding:0}
+.sh-b svg{width:19px;height:19px;display:block}
+.sh-b:hover,.sh-pill.open .sh-b{background:var(--ds-chip)}
+.sh-b:focus-visible,.sh-f:focus-visible,.sh-fb:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.sh-div{width:1px;height:20px;background:var(--glass-border-hi);margin:0 2px;flex:0 0 1px}
+.sh-n{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font:800 10px/16px var(--ds-font);text-align:center;box-shadow:0 0 0 2px var(--glass-bg2)}
+.sh-n[hidden]{display:none}
+.sh-bell.has svg{animation:shRing 1.4s .4s 1}
+@keyframes shRing{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}}
+.sh-bd{position:fixed;inset:0;z-index:960;background:transparent;display:none}
+.sh-bd.on{display:block}
+body.sh-searching .sh-bd.on{background:rgba(8,12,11,.18)}
+html:root body .topbar{z-index:970}
+.sh-res,.sh-notif{position:fixed;z-index:1000;display:none;max-height:min(70vh,560px);overflow:auto;background:var(--glass-bg2);border:1px solid var(--glass-border-hi);border-radius:22px;box-shadow:var(--ds-shadow-lg);padding:8px;scrollbar-width:thin}
+.sh-res.on,.sh-notif.on{display:block;animation:shIn .18s var(--sh-ease) both}
+@keyframes shIn{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:none}}
+.sh-g{padding:10px 12px 4px;font:800 10.5px/1 var(--ds-font);letter-spacing:.09em;text-transform:uppercase;color:var(--t2)}
+.sh-r,.sh-ni{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border:0;border-radius:15px;background:transparent;color:var(--t);text-align:left;cursor:pointer;font:inherit;position:relative}
+.sh-r.sel,.sh-r:hover,.sh-ni[data-i]:hover{background:var(--ds-chip)}
+.sh-ri{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:var(--ds-chip);display:grid;place-items:center;color:var(--t2);overflow:hidden}
+.sh-ri svg{width:19px;height:19px}
+.sh-ri.img img{width:100%;height:100%;object-fit:cover;display:block}
+.sh-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.sh-rt b{font:700 14px/1.2 var(--ds-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-rt small{font:500 12px/1.2 var(--ds-font);color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-rk{font:700 12px var(--ds-font);color:var(--t2);opacity:0}
+.sh-r.sel .sh-rk{opacity:.8}
+.sh-none{padding:22px 14px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.sh-none b{font:700 14px var(--ds-font)}.sh-none small{color:var(--t2);font-size:12.5px}
+.sh-hint{display:flex;gap:14px;justify-content:flex-end;padding:8px 10px 2px;margin-top:4px;border-top:1px solid var(--glass-border);font:500 11px var(--ds-font);color:var(--t2)}
+.sh-hint kbd{font:700 10px var(--ds-font);padding:2px 5px;margin-right:3px;border-radius:5px;background:var(--ds-chip);border:1px solid var(--glass-border)}
+.sh-nh{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 4px}
+.sh-nh b{font:800 15px var(--ds-font)}
+.sh-sy{display:inline-flex;align-items:center;gap:6px;font:600 11.5px var(--ds-font);color:var(--t2)}
+.sh-sy i{width:7px;height:7px;border-radius:50%;background:var(--y)}.sh-sy.on i{background:var(--g)}
+.sh-ni .sh-ri{background:color-mix(in srgb,var(--g) 14%,transparent);color:var(--g)}
+.sh-ni.warn .sh-ri{background:color-mix(in srgb,var(--o) 16%,transparent);color:var(--o)}
+.sh-ni.blue .sh-ri{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.sh-ni.act .sh-ri{background:var(--ds-chip);color:var(--t2)}
+.sh-nd{width:8px;height:8px;border-radius:50%;background:var(--g);flex:0 0 8px;opacity:0}
+.sh-ni.new .sh-nd{opacity:1}
+.sh-em{font-size:18px}
+
+/* ---------- sidebar footer (hidden until the rail is hovered / expanded) ---------- */
+.sh-foot{display:none}
+@media (min-width:769px){
+  html:root body .sb .sb-nav{position:relative;transition:height .38s var(--sh-ease),margin-top .38s var(--sh-ease),width .32s var(--sh-ease),border-radius .3s}
+  html:root body .sb.collapsed:not(.sh-hov) .sb-nav{height:var(--sh-h0,auto)}
+  html:root body .sb.collapsed.sh-hov .sb-nav,html:root body .sb:not(.collapsed) .sb-nav{
+    height:var(--sh-hv,calc(100vh - 84px)) !important;max-height:none !important;margin-top:var(--sh-tv,70px) !important;margin-bottom:14px !important;
+    overflow-y:auto !important;overflow-x:hidden !important;scrollbar-width:none;padding-bottom:236px !important;
+  }
+  html:root body .sb.collapsed.sh-hov .sb-nav::-webkit-scrollbar{display:none}
+  html:root body .sb.collapsed:not(.sh-hov) .sb-nav{margin-top:var(--sh-top0,auto) !important;margin-bottom:auto !important}
+  html:root body .sb.collapsed:not(.sh-hov):not([style*="--sh-top0"]) .sb-nav{margin-top:auto !important}
+  html:root body .sb.collapsed.sh-hov .sb-nav{box-shadow:var(--ds-rail-shadow),0 0 0 1px color-mix(in srgb,var(--g) 18%,transparent) !important}
+  /* section captions: invisible dividers on the slim rail */
+  html:root body .sb.collapsed .sb-sec{display:none !important}
+  .sh-foot{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px 14px;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .22s,transform .3s var(--sh-ease),visibility 0s .3s;pointer-events:none;
+    background:linear-gradient(180deg,transparent,var(--sh-fade,transparent) 18px)}
+  .sb.sh-hov .sh-foot,.sb:not(.collapsed) .sh-foot{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .25s .12s,transform .32s .1s var(--sh-ease),visibility 0s}
+  .sh-sep{width:34px;height:1px;background:var(--ds-rail-bd);margin:0 0 4px;display:block}
+  .sh-f,.sh-fb{display:flex;align-items:center;gap:0;background:transparent;border:0;padding:0;color:var(--ds-rail-ink);cursor:pointer;font:inherit;text-align:left;border-radius:30px}
+  .sh-f{width:58px;justify-content:center}
+  .sh-themew,.sh-datew{display:block}
+  .sh-themew .sh-fb,.sh-datew .sh-fb{width:58px;justify-content:center}
+  .sh-fi{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:var(--ds-rail-ic);color:var(--ds-rail-ink);position:relative;transition:background .2s,color .2s,transform .2s}
+  .sh-fi svg{width:20px;height:20px}
+  .sh-f:hover .sh-fi,.sh-fb:hover .sh-fi{background:var(--ds-rail-hover);color:var(--ds-rail-hi);transform:translateY(-1px)}
+  .sh-fl{display:none}
+  .sh-prof .sh-fi{background:transparent;padding:0}
+  .sh-prof .avatar{width:44px;height:44px;font-size:15px;display:grid;place-items:center;box-shadow:0 0 0 2px var(--ds-rail-bd)}
+  .sh-streak .sh-fi{display:flex;flex-direction:column;gap:0;line-height:1;justify-content:center;align-items:center}
+  .sh-streak u{text-decoration:none;font-size:14px;line-height:1}
+  .sh-streak b,.sh-datew .sh-fi b{font:800 12.5px/1 var(--ds-font);font-variant-numeric:tabular-nums;color:var(--ds-rail-hi)}
+  .sh-datew .sh-fi{flex-direction:column;gap:2px;display:flex;justify-content:center;align-items:center}
+  .sh-datew .sh-fi small{font:700 9px/1 var(--ds-font);text-transform:uppercase;letter-spacing:.06em;color:var(--ds-rail-ink)}
+  .sh-datew .sh-fi b{font-size:15px}
+  .sh-dn,.sh-sync{display:none}
+  /* fully expanded: titles next to every control */
+  .sb:not(.collapsed) .sh-foot{align-items:stretch;padding:10px 10px 12px;gap:2px}
+  .sb:not(.collapsed) .sh-sep{width:auto;margin:0 12px 6px}
+  .sb:not(.collapsed) .sh-f,.sb:not(.collapsed) .sh-fb{width:100%}
+  .sb:not(.collapsed) .sh-f,.sb:not(.collapsed) .sh-themew .sh-fb,.sb:not(.collapsed) .sh-datew .sh-fb{gap:12px;justify-content:flex-start;padding:4px 12px 4px 4px;border-radius:28px}
+  .sb:not(.collapsed) .sh-themew,.sb:not(.collapsed) .sh-datew{display:flex;align-items:center;width:100%;padding:0}
+  .sb:not(.collapsed) .sh-themew .sh-fb,.sb:not(.collapsed) .sh-datew .sh-fb{flex:1;min-width:0}
+  .sb:not(.collapsed) .sh-fl{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+  .sb:not(.collapsed) .sh-fl b{font:700 14px/1.15 var(--ds-font);color:var(--ds-rail-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sb:not(.collapsed) .sh-fl small{font:500 11.5px/1.15 var(--ds-font);color:var(--ds-rail-ink);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sb:not(.collapsed) .sh-f:hover,.sb:not(.collapsed) .sh-fb:hover{background:var(--ds-rail-ic)}
+  .sb:not(.collapsed) .sh-f:hover .sh-fl b,.sb:not(.collapsed) .sh-fb:hover .sh-fl b{color:var(--ds-rail-hi)}
+  .sb:not(.collapsed) .sh-dn{display:flex;gap:2px;flex:0 0 auto;padding-right:4px}
+  .sb:not(.collapsed) .sh-dn button{width:30px;height:30px;border-radius:50%;border:0;background:var(--ds-rail-ic);color:var(--ds-rail-ink);display:grid;place-items:center;cursor:pointer;padding:0}
+  .sb:not(.collapsed) .sh-dn button:hover{background:var(--ds-rail-hover);color:var(--ds-rail-hi)}
+  .sb:not(.collapsed) .sh-dn svg{width:15px;height:15px}
+  .sb:not(.collapsed) .sh-sync{display:flex;align-items:center;gap:8px;padding:6px 16px 0;font:600 11.5px var(--ds-font);color:var(--ds-rail-ink)}
+  .sb:not(.collapsed) .sh-sync i{width:7px;height:7px;border-radius:50%;background:var(--y)}.sb:not(.collapsed) .sh-sync i.on{background:var(--g)}
+  html:root body .sb:not(.collapsed) .sb-nav{padding-bottom:250px !important}
+}
+/* popovers that float out of the rail */
+.sh-menu,.sh-tin,html:root body .date-picker-pop.sh-dp{position:fixed;z-index:1000}
+.sh-menu{left:var(--sh-pl,100px);bottom:var(--sh-pb,12px);width:260px;display:none;background:var(--glass-bg2);border:1px solid var(--glass-border-hi);border-radius:22px;box-shadow:var(--ds-shadow-lg);padding:8px}
+.sh-menu.on{display:block;animation:shIn .18s var(--sh-ease) both}
+.sh-mh{display:flex;align-items:center;gap:12px;padding:8px 10px 12px;margin-bottom:4px;border-bottom:1px solid var(--glass-border)}
+.sh-mh .avatar{width:40px;height:40px;display:grid;place-items:center;font-size:14px;flex:0 0 40px}
+.sh-mh span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sh-mh b{font:800 14px var(--ds-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sh-mh small{font:500 12px var(--ds-font);color:var(--t2)}
+.sh-mi{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:14px;background:transparent;color:var(--t);font:600 14px var(--ds-font);cursor:pointer;text-align:left}
+.sh-mi svg{width:19px;height:19px;color:var(--t2);flex:0 0 19px}
+.sh-mi:hover{background:var(--ds-chip)}
+.sh-mi.danger,.sh-mi.danger svg{color:var(--red)}
+.sh-tin{left:var(--sh-pl,100px);bottom:var(--sh-pb,12px);display:none;width:238px;padding:12px;background:var(--glass-bg2);border:1px solid var(--glass-border-hi);border-radius:20px;box-shadow:var(--ds-shadow-lg)}
+.sh-tin.on{display:block;animation:shIn .16s var(--sh-ease) both}
+.sh-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--ds-chip)}
+.sh-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:36px;border:0;border-radius:11px;background:transparent;color:var(--t2);font:700 13px var(--ds-font);cursor:pointer}
+.sh-seg button svg{width:16px;height:16px}
+.sh-seg button.on{background:var(--ds-chip-on);color:var(--t);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.sh-sw{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:12px 4px 2px}
+html:root body .date-picker-pop.sh-dp{left:var(--sh-pl,100px) !important;right:auto !important;top:var(--sh-pt,80px) !important;bottom:auto !important;transform:none !important;margin:0 !important}
+
+/* ---------- touch / small screens ---------- */
+@media (max-width:768px){
+  .sh-pill{height:42px}
+  .sh-pill:hover:not(.open) .sh-in{width:0;opacity:0;padding:0}
+  .sh-pill.m-open{position:fixed;left:10px;right:10px;top:10px;z-index:1010;width:auto;height:46px}
+  .sh-pill.m-open .sh-search{flex:1;min-width:0}
+  .sh-pill.m-open .sh-in{flex:1;width:auto;opacity:1;padding:0 6px 0 14px;font-size:16px}
+  .sh-search{flex:0 0 auto}
+  .sh-foot{display:flex;flex:0 0 auto;align-items:center;gap:8px;padding:10px 14px 6px;order:3;position:static}
+  .sh-sep,.sh-prof,.sh-sync,.sh-dn{display:none !important}
+  .sh-f,.sh-fb{display:flex;align-items:center;gap:8px;border:1px solid var(--glass-border);background:var(--ds-chip);border-radius:16px;padding:6px 10px 6px 6px;color:var(--t);cursor:pointer;font:inherit;flex:1;min-width:0}
+  .sh-themew,.sh-datew{display:flex;padding:0;border:0;background:none;flex:1;min-width:0}
+  .sh-themew .sh-fb,.sh-datew .sh-fb{width:100%}
+  .sh-fi{width:34px;height:34px;flex:0 0 34px;border-radius:12px;background:color-mix(in srgb,var(--t) 8%,transparent);display:grid;place-items:center;color:var(--t);line-height:1}
+  .sh-fi svg{width:18px;height:18px}
+  .sh-streak .sh-fi{display:flex;flex-direction:column;justify-content:center;align-items:center}
+  .sh-streak u{text-decoration:none;font-size:13px}.sh-streak .sh-fl{display:none}.sh-streak{flex:0 0 auto}.sh-streak .sh-fi{width:auto;min-width:34px;flex-direction:row;gap:4px;padding:0 8px}.sh-streak .sh-fi b{font:800 13px/1 var(--ds-font);display:block}
+  .sh-fl{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .sh-fl b{font:700 13px/1.1 var(--ds-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sh-fl small{display:none}
+  .sh-datew .sh-fi{flex-direction:column;display:flex;justify-content:center;align-items:center;gap:0}
+  .sh-datew .sh-fi b{font:800 13px/1 var(--ds-font)}.sh-datew .sh-fi small{font:700 8px/1 var(--ds-font);text-transform:uppercase}
+  .sh-datew .sh-fl b{font-size:12px}
+  .sh-menu{display:none !important}
+  .sh-tin{left:12px;right:12px;width:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+  html:root body .date-picker-pop.sh-dp{left:12px !important;right:12px !important;top:auto !important;bottom:calc(14px + env(safe-area-inset-bottom,0px)) !important;width:auto !important}
+  .sh-res,.sh-notif{max-height:60vh}
+}
+@media (max-width:768px){html:root body .sb .sb-nav{padding-bottom:6px}
+  .sh-fl{display:none !important}.sh-f,.sh-fb{justify-content:center;padding:6px}.sh-streak{flex:1 1 0}.sh-streak .sh-fi{width:100%}
+  html:root body .sb #mlBadge,html:root body .sb #ilBadge{display:none !important}}
+@media (prefers-reduced-motion:reduce){.sh-pill *,.sb .sb-nav,.sh-foot{transition:none !important;animation:none !important}}
+
+</style>
+<script id="sh-js">
+/* =====================================================================
+   FIT//OS — App shell v20
+   · Top bar: only one pill on the right  [ search | notifications ]  (hover → the search field slides open to the left)
+   · Sidebar: same slim rail; hover → the rail grows to full height and shows Profile · Streak · Theme · Date;
+     the ☰ button still opens the full (wide) sidebar with titles
+   · Sidebar order: Dashboard · Workout · Diet · Track · Health · Tools
+   Pure additive layer — every old control still exists (hidden) so the app's own code keeps working.
+   ===================================================================== */
+(function () {
+  'use strict';
+  if (window.__shInit) return; window.__shInit = 1;
+
+  function $(id) { return document.getElementById(id); }
+  function q(s, r) { return (r || document).querySelector(s); }
+  function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } return null; }
+  var MOB = function () { return window.matchMedia('(max-width:768px)').matches; };
+  var HOVER = function () { return window.matchMedia('(hover:hover) and (pointer:fine)').matches; };
+
+  var IC = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.6"/><path d="m20 20-3.7-3.7"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.8V11a6 6 0 0 1 12 0v5.8l1.6 1.7H4.4z"/><path d="M10 20.8a2.1 2.1 0 0 0 4 0"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6z"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.6 20c.8-3.7 3.7-5.6 7.4-5.6s6.6 1.9 7.4 5.6"/></svg>',
+    left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>',
+    right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>',
+    dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4.6-4.6L12 15l4.6-4.6M5 19.5h14"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M18.4 5.6l-1.9 1.9M7.5 16.5l-1.9 1.9"/></svg>',
+    power: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3.6v8M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/></svg>',
+    drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4s6.1 6.2 6.1 10.6a6.1 6.1 0 0 1-12.2 0C5.9 9.6 12 3.4 12 3.4z"/></svg>',
+    meal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.5v7.2M4.8 3.5v4.6a2.7 2.7 0 0 0 5.4 0V3.5M7.5 10.7v9.8M17.6 3.5c-2.3 1.3-3.2 3.7-3.2 6.7 0 1.7 1 2.6 3.2 2.6v7.7"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.3 2.6 2.6 5-5.4"/></svg>',
+    dumb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.2 9.5v5M20.8 9.5v5M6.5 12h11"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg>'
+  };
+  var PAGES = [
+    ['Dashboard', 'dashboard', 'Your day at a glance'], ['Workout', 'fitness', 'Plan, exercises, progress'], ['Diet', 'library', 'Meals, ingredients, hydration'],
+    ['Track', 'track', 'Habits and goals'], ['Health', 'health', 'Body map, vitals, measurements'], ['Tools', 'timer', 'Timer, stopwatch, intervals'], ['Profile & settings', 'profile', 'Account, goals, preferences']
+  ];
+
+  /* ------------------------------------------------------------------ sidebar: order + labels */
+  function sbItem(page) { return q('.sb-nav .sb-item[onclick*="\'' + page + '\'"]'); }
+  function reorder() {
+    var nav = q('.sb-nav'); if (!nav || nav.getAttribute('data-sh-ord')) return;
+    var secs = qa('.sb-sec', nav), d = sbItem('dashboard'), w = sbItem('fitness'), m = sbItem('library'), t = sbItem('track'), h = sbItem('health'), o = sbItem('timer');
+    if (!d || !w || !m || !t || !h || !o || secs.length < 4) return;
+    var lab = q('.sb-label', o); if (lab) lab.innerHTML = 'Tools'; o.setAttribute('data-tip', 'Tools');
+    secs[3].textContent = 'UTILITIES';
+    [secs[0], d, secs[1], w, m, t, secs[2], h, secs[3], o].forEach(function (n) { nav.appendChild(n); });
+    nav.setAttribute('data-sh-ord', '1');
+  }
+
+  /* ------------------------------------------------------------------ sidebar footer */
+  var F = {};
+  function buildFoot() {
+    var nav = q('.sb-nav'); if (!nav || $('shFoot')) return;
+    var f = document.createElement('div'); f.id = 'shFoot'; f.className = 'sh-foot';
+    f.innerHTML = '<i class="sh-sep"></i>'
+      + '<button type="button" class="sh-f sh-prof" id="shProf" aria-haspopup="true" aria-label="Profile and settings" title="Profile"><span class="sh-fi"><span class="avatar" id="shAv">ME</span></span><span class="sh-fl"><b id="shName">Profile</b><small id="shPlan">Profile &amp; settings</small></span></button>'
+      + '<button type="button" class="sh-f sh-streak" id="shStreak" aria-label="Current streak" title="Current streak"><span class="sh-fi"><u>🔥</u><b id="shStreakN">0</b></span><span class="sh-fl"><b id="shStreakT">0 Days</b><small>Current streak</small></span></button>'
+      + '<div class="sh-f sh-themew" id="shThemeW"><button type="button" class="sh-fb" id="shTheme" aria-label="Switch light or dark theme" title="Theme"><span class="sh-fi" id="shThemeI"></span><span class="sh-fl"><b id="shThemeT">Dark mode</b><small>Tap to switch</small></span></button>'
+      + '<div class="sh-tin"><div class="sh-seg"><button type="button" id="shMd" onclick="setMode(\'dark\')">' + IC.moon + 'Dark</button><button type="button" id="shMl" onclick="setMode(\'light\')">' + IC.sun + 'Light</button></div><div class="sh-sw" id="shSw"></div></div></div>'
+      + '<div class="sh-f sh-datew" id="shDateW"><button type="button" class="sh-fb" id="shDate" aria-label="Pick a date" title="Pick a date"><span class="sh-fi"><b id="shDay">1</b><small id="shMon">Jan</small></span><span class="sh-fl"><b id="shDateT">Today</b><small>Pick a date</small></span></button>'
+      + '<span class="sh-dn"><button type="button" onclick="dashDateShift(-1)" aria-label="Previous day">' + IC.left + '</button><button type="button" onclick="dashDateShift(1)" aria-label="Next day">' + IC.right + '</button></span></div>'
+      + '<div class="sh-sync" id="shSync"><i id="shSyncDot"></i><span id="shSyncT">Synced</span></div>';
+    nav.appendChild(f);
+    // accent swatches: the original buttons, cloned (their handlers + active state keep working)
+    var row = $('accentSwatchRow2'), sw = f.querySelector('#shSw');
+    if (row && sw) qa('.accent-swatch', row).forEach(function (b) { var c = b.cloneNode(true); c.removeAttribute('id'); sw.appendChild(c); });
+    var tin = q('.sh-tin', f); if (tin) { tin.id = 'shTin'; document.body.appendChild(tin); }
+    $('shTheme').onclick = function () { try { toggleTheme(); } catch (e) { } sync(); };
+    $('shStreak').onclick = function () { try { closeMobSidebar(); } catch (e) { } try { nav_('track'); } catch (e) { } };
+    $('shDate').onclick = function (e) { openDate(e); };
+    $('shProf').onclick = function (e) { toggleMenu(e); };
+  }
+  function nav_(page, sub) { var b = sbItem(page); try { window.nav(b, sub || page); } catch (e) { } }
+
+  /* ---- date picker pop: lives on <body>, opens next to the rail ---- */
+  function openDate(e) {
+    if (e) { e.stopPropagation(); }
+    var pop = $('datePickerPop'); if (!pop) return;
+    if (pop.parentNode !== document.body) { document.body.appendChild(pop); pop.classList.add('sh-dp'); }
+    var b = $('shDate'), r = b.getBoundingClientRect(), mob = MOB();
+    pop.style.setProperty('--sh-pt', Math.max(12, Math.min(innerHeight - 380, r.top - 120)) + 'px');
+    pop.style.setProperty('--sh-pl', (mob ? 12 : Math.round(r.right + 18)) + 'px');
+    try { window.toggleDatePicker(e || { stopPropagation: function () { } }); } catch (x) { }
+    keep();
+  }
+
+  /* ---- profile menu (popover next to the rail) ---- */
+  function menuHTML() {
+    var nm = ($('topUserNameDisp') || {}).textContent || 'Profile', chip = ($('ddProChip') || {}).textContent || '';
+    var up = ($('upgradeMenuLbl') || {}).textContent || 'Upgrade to Pro';
+    var vis = function (id) { var e = $(id); return e && e.style.display !== 'none'; };
+    var it = function (ic, t, fn, cls) { return '<button type="button" class="sh-mi' + (cls ? ' ' + cls : '') + '" onclick="' + fn + '">' + ic + '<span>' + t + '</span></button>'; };
+    return '<div class="sh-mh"><span class="avatar">' + esc((($('topAvatarEl') || {}).textContent || 'ME')) + '</span><span><b>' + esc(nm) + '</b><small>' + esc(chip ? chip + ' plan' : 'Your account') + '</small></span></div>'
+      + it(IC.user, 'Profile &amp; settings', "shMenuGo('profile')")
+      + it(IC.star, esc(up), "shMenuDo('openUpgrade')")
+      + (vis('installAppMenuItem') ? it(IC.dl, 'Install the app', "shMenuDo('pwaInstall')") : '')
+      + (vis('goToBackendMenuItem') ? it(IC.gear, 'Go to Backend', "shMenuDo('openAdminBackend')") : '')
+      + it(IC.power, 'Log out', "shMenuDo('doLogout')", 'danger');
+  }
+  function toggleMenu(e) {
+    if (e) e.stopPropagation();
+    var m = $('shMenu');
+    if (m && m.classList.contains('on')) { closeMenu(); return; }
+    closeAll();
+    if (!m) { m = document.createElement('div'); m.id = 'shMenu'; m.className = 'sh-menu'; document.body.appendChild(m); m.addEventListener('click', function (ev) { ev.stopPropagation(); }); }
+    m.innerHTML = menuHTML();
+    var r = $('shProf').getBoundingClientRect();
+    m.style.setProperty('--sh-pl', (MOB() ? 12 : Math.round(r.right + 18)) + 'px'); m.style.setProperty('--sh-pb', Math.max(12, Math.round(innerHeight - r.bottom - 4)) + 'px');
+    m.classList.add('on'); keep();
+  }
+  function closeMenu() { var m = $('shMenu'); if (m) m.classList.remove('on'); }
+  window.shMenuGo = function (p) { closeMenu(); release(); try { closeMobSidebar(); } catch (e) { } nav_(p); };
+  window.shMenuDo = function (fn) { closeMenu(); release(); try { closeMobSidebar(); } catch (e) { } try { window[fn](); } catch (e) { } };
+
+  /* ---- theme: tap = switch; hover shows accent colours (desktop rail) ---- */
+  /* the accent/mode popover is the in-rail block .sh-tin; on the slim rail it floats out to the right */
+
+  /* ---- mirror state into the footer ---- */
+  function sync() {
+    if (!$('shFoot')) return;
+    var av = ($('topAvatarEl') || {}).textContent || 'ME'; $('shAv').textContent = av;
+    $('shName').textContent = ($('topUserNameDisp') || {}).textContent || 'Profile';
+    var chip = ($('ddProChip') || {}).textContent || ''; $('shPlan').textContent = (chip ? chip + ' · ' : '') + 'Profile & settings';
+    var st = (window.S && S.streak) || parseInt((($('streakDisp') || {}).textContent) || '0', 10) || 0;
+    $('shStreakN').textContent = st; $('shStreakT').textContent = st + (st === 1 ? ' Day' : ' Days');
+    var light = document.documentElement.classList.contains('alpha');
+    $('shThemeI').innerHTML = light ? IC.sun : IC.moon; $('shThemeT').textContent = light ? 'Light mode' : 'Dark mode';
+    $('shMd').classList.toggle('on', !light); $('shMl').classList.toggle('on', light);
+    var ds = (typeof window.dashDate === 'string' && window.dashDate) || (window.S && S.today) || '', d = ds ? new Date(ds + 'T12:00') : new Date();
+    var MS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    $('shDay').textContent = d.getDate(); $('shMon').textContent = MS[d.getMonth()];
+    var isToday = window.S && S.today === ds; var dl = WD[d.getDay()] + ', ' + MS[d.getMonth()] + ' ' + d.getDate(); $('shDateT').textContent = isToday ? 'Today' : dl; $('shDateT').nextSibling && ($('shDateT').parentNode.querySelector('small').textContent = isToday ? dl : 'Pick a date');
+    var o_ = qa('.accent-swatch', $('accentSwatchRow2') || document.createElement('i')), c_ = qa('#shSw .accent-swatch'); c_.forEach(function (c, i) { if (o_[i]) c.className = o_[i].className; });
+    var dot = $('syncDot'), on = dot && dot.classList.contains('connected'); $('shSyncDot').className = on ? 'on' : ''; $('shSyncT').textContent = (($('syncTxt') || {}).textContent || 'Synced').toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); });
+  }
+
+  /* ------------------------------------------------------------------ rail hover / measure */
+  var hovT = 0, leaveT = 0, keeping = 0;
+  function sb() { return q('.sb'); }
+  function measure() {
+    var s = sb(), n = q('.sb-nav'); if (!s || !n || MOB()) return;
+    var topH = (q('.topbar') || {}).offsetHeight || 62, H = s.clientHeight;
+    s.style.setProperty('--sh-tv', (topH + 8) + 'px'); s.style.setProperty('--sh-hv', Math.max(220, H - topH - 8 - 14) + 'px');
+    if (s.classList.contains('collapsed') && !s.classList.contains('sh-hov')) {
+      var prev = n.style.height; n.style.transition = 'none'; n.style.height = 'auto'; n.style.marginTop = '0px';
+      var h0 = n.offsetHeight; n.style.height = prev; n.style.marginTop = ''; void n.offsetHeight; n.style.transition = '';
+      if (h0 > 80) { s.style.setProperty('--sh-h0', h0 + 'px'); s.style.setProperty('--sh-top0', Math.max(topH + 8, Math.round((H - h0) / 2)) + 'px'); }
+    }
+  }
+  function hov(on) {
+    var s = sb(); if (!s || MOB()) return;
+    clearTimeout(hovT); clearTimeout(leaveT);
+    if (on) hovT = setTimeout(function () { measure(); s.classList.add('sh-hov'); }, 70);
+    else leaveT = setTimeout(function () { if (keeping > 0 || (q('.sb-nav:hover'))) return; s.classList.remove('sh-hov'); setTimeout(measure, 380); }, 180);
+  }
+  function keep() { keeping = 1; var s = sb(); if (s && !MOB()) s.classList.add('sh-hov'); }
+  function release() { keeping = 0; hov(false); }
+  function bindRail() {
+    var n = q('.sb-nav'); if (!n || n.__sh) return; n.__sh = 1;
+    ['mouseover', 'mouseout'].forEach(function (ev) { n.addEventListener(ev, function (e) { e.stopPropagation(); }); }); // the guide-tooltip (data-tip) must not pop over the rail
+    n.addEventListener('mouseenter', function () { if (HOVER()) hov(true); });
+    n.addEventListener('mouseleave', function () { if (HOVER()) hov(false); });
+    n.addEventListener('focusin', function () { hov(true); });
+    n.addEventListener('focusout', function () { hov(false); });
+    // touch tablets: tap the empty part of the rail to peek at Profile / Streak / Theme / Date
+    n.addEventListener('click', function (e) { if (HOVER() || MOB()) return; if (e.target === n || e.target.classList.contains('sh-sep')) { var s = sb(); s.classList.toggle('sh-hov'); measure(); } });
+    var sw = $('shThemeW'), tin = $('shTin'), tt = 0;
+    if (sw && tin) {
+      var on = function () { if (MOB()) return; clearTimeout(tt); keep(); var r = $('shTheme').getBoundingClientRect(); tin.style.setProperty('--sh-pl', Math.round(r.right + 18) + 'px'); tin.style.setProperty('--sh-pb', Math.max(12, Math.round(innerHeight - r.bottom - 2)) + 'px'); tin.classList.add('on'); };
+      var off = function () { clearTimeout(tt); tt = setTimeout(function () { tin.classList.remove('on'); var m = $('shMenu'), dp = $('datePickerPop'); if (!(m && m.classList.contains('on')) && !(dp && dp.classList.contains('sh-dp') && dp.classList.contains('open'))) release(); }, 160); };
+      [sw, tin].forEach(function (e) { e.addEventListener('mouseenter', on); e.addEventListener('mouseleave', off); });
+      tin.addEventListener('click', function (e) { e.stopPropagation(); setTimeout(sync, 30); });
+    }
+  }
+
+  /* ------------------------------------------------------------------ top bar pill */
+  var R = [], SEL = -1, notifOpen = false;
+  function buildPill() {
+    var tr = q('.topbar-right'); if (!tr || $('shPill')) return;
+    var p = document.createElement('div'); p.id = 'shPill'; p.className = 'sh-pill';
+    p.innerHTML = '<div class="sh-search" role="search"><input class="sh-in" id="shIn" type="search" placeholder="Search meals, exercises, pages…" autocomplete="off" spellcheck="false" aria-label="Search the app"><button type="button" class="sh-b sh-sb" id="shSb" aria-label="Search" title="Search (Ctrl K)">' + IC.search + '</button></div>'
+      + '<i class="sh-div"></i><button type="button" class="sh-b sh-bell" id="shBell" aria-label="Notifications" aria-haspopup="true" title="Notifications">' + IC.bell + '<span class="sh-n" id="shN" hidden>0</span></button>';
+    tr.appendChild(p);
+    var bd = document.createElement('div'); bd.id = 'shBd'; bd.className = 'sh-bd'; document.body.appendChild(bd);
+    var res = document.createElement('div'); res.id = 'shRes'; res.className = 'sh-res'; res.setAttribute('role', 'listbox'); document.body.appendChild(res);
+    var nf = document.createElement('div'); nf.id = 'shNotif'; nf.className = 'sh-notif'; document.body.appendChild(nf);
+    var inp = $('shIn');
+    $('shSb').onclick = function (e) { e.stopPropagation(); if (MOB() && !p.classList.contains('m-open')) { openSearch(); return; } if (inp.value.trim() && !p.classList.contains('m-open')) { go(SEL < 0 ? 0 : SEL); return; } openSearch(); };
+    $('shBell').onclick = function (e) { e.stopPropagation(); toggleNotif(); };
+    inp.addEventListener('focus', function () { openSearch(true); });
+    inp.addEventListener('input', function () { SEL = -1; renderRes(inp.value); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); mv(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); mv(-1); }
+      else if (e.key === 'Enter') { e.preventDefault(); go(SEL < 0 ? 0 : SEL); } else if (e.key === 'Escape') { closeSearch(); inp.blur(); }
+    });
+    res.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    res.addEventListener('click', function (e) { var b = e.target.closest('.sh-r'); if (b) go(+b.getAttribute('data-i')); });
+    res.addEventListener('mousemove', function (e) { var b = e.target.closest('.sh-r'); if (b) { SEL = +b.getAttribute('data-i'); paintSel(); } });
+    bd.addEventListener('click', closeAll);
+  }
+  function posUnderPill(el, w) {
+    var p = $('shPill'), r = p.getBoundingClientRect();
+    if (MOB()) { el.style.left = '10px'; el.style.right = '10px'; el.style.width = 'auto'; el.style.top = Math.round(r.bottom + 8) + 'px'; }
+    else { el.style.left = 'auto'; el.style.width = Math.min(w, innerWidth - 24) + 'px'; el.style.right = Math.max(12, Math.round(innerWidth - r.right)) + 'px'; el.style.top = Math.round(r.bottom + 10) + 'px'; }
+  }
+  function openSearch(fromFocus) {
+    closeNotif(); var p = $('shPill'), inp = $('shIn');
+    p.classList.add('open'); if (MOB()) p.classList.add('m-open');
+    $('shBd').classList.add('on'); document.body.classList.add('sh-searching');
+    if (!fromFocus) setTimeout(function () { try { inp.focus(); } catch (e) { } }, 30);
+    renderRes(inp.value); $('shRes').classList.add('on');
+  }
+  function closeSearch() {
+    var p = $('shPill'); if (!p) return;
+    p.classList.remove('open', 'm-open'); $('shRes').classList.remove('on'); document.body.classList.remove('sh-searching');
+    if (!notifOpen) $('shBd').classList.remove('on');
+    var i = $('shIn'); if (i && MOB()) { i.value = ''; }
+  }
+  function closeAll() { closeSearch(); closeNotif(); closeMenu(); try { if (window.closeDatePicker) closeDatePicker(); } catch (e) { } release(); var i = $('shIn'); if (i) i.blur(); }
+
+  /* ---- search index ---- */
+  function thumb(kind, o) {
+    try {
+      var im = window.LBX && LBX.im, IX = window.IMGX;
+      if (im && IX) {
+        if (kind === 'meal') return im(IX.forMeal(o), '', o.name);
+        if (kind === 'ing') return im(IX.forIng(o), '', o.name);
+        if (kind === 'ex') return im(IX.forEx(o), '', o.n);
+      }
+    } catch (e) { }
+    return '';
+  }
+  function score(name, qy) { name = String(name || '').toLowerCase(); var i = name.indexOf(qy); if (i < 0) return -1; return (i === 0 ? 100 : (name.charAt(i - 1) === ' ' ? 60 : 20)) - Math.min(name.length, 40) / 10; }
+  function pick(list, qy, nameOf, n) {
+    return list.map(function (x) { return { x: x, s: score(nameOf(x), qy) }; }).filter(function (r) { return r.s >= 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, n).map(function (r) { return r.x; });
+  }
+  function pageIcon(p) { var it = sbItem(p); var i = it && q('.sb-icon', it); return i ? i.innerHTML : IC.search; }
+  function build(qy) {
+    var out = [], s = window.S || {};
+    var qq = String(qy || '').toLowerCase().trim();
+    var pages = PAGES.filter(function (p) { return !qq || p[0].toLowerCase().indexOf(qq) >= 0 || p[2].toLowerCase().indexOf(qq) >= 0; });
+    if (!qq) {
+      out.push({ g: 'Jump to' }); pages.slice(0, 6).forEach(function (p) { out.push({ ic: pageIcon(p[1]), t: p[0], s: p[2], run: function () { nav_(p[1] === 'profile' ? 'profile' : p[1]); } }); });
+      out.push({ g: 'Quick actions' });
+      out.push({ ic: IC.meal, t: 'Log a meal', s: 'Search and add in two taps', run: function () { nav_('library', 'library'); setTimeout(function () { try { dtLogMeal(); } catch (e) { } }, 250); } });
+      out.push({ ic: IC.drop, t: 'Log water', s: 'Add a glass', run: function () { nav_('library', 'library'); setTimeout(function () { try { dtWater(); } catch (e) { } }, 250); } });
+      out.push({ ic: IC.dumb, t: 'Today’s workout', s: 'Open the Workout page', run: function () { nav_('fitness'); } });
+      return out;
+    }
+    if (pages.length) { out.push({ g: 'Pages' }); pages.slice(0, 3).forEach(function (p) { out.push({ ic: pageIcon(p[1]), t: p[0], s: p[2], run: function () { nav_(p[1]); } }); }); }
+    var meals = ((s.mealLibrary || []).map(function (m) { return { m: m, main: false }; })).concat((window.GLOBAL_MEALS || []).map(function (m) { return { m: m, main: true }; }));
+    var mm = pick(meals, qq, function (x) { return x.m.name; }, 4);
+    if (mm.length) { out.push({ g: 'Meals' }); mm.forEach(function (x) { out.push({ th: thumb('meal', x.m), t: x.m.name, s: Math.round(x.m.kcal || 0) + ' kcal' + (x.main ? ' · Main' : ' · Mine'), run: function () { nav_('library', 'meallibrary'); setTimeout(function () { try { lbOpenMeal(x.m.id); } catch (e) { } }, 380); } }); }); }
+    var ings = ((window.GLOBAL_INGREDIENTS || []).slice()).concat((s.ingredientLibrary || []));
+    var ii = pick(ings, qq, function (x) { return x.name; }, 4);
+    if (ii.length) { out.push({ g: 'Ingredients' }); ii.forEach(function (x) { out.push({ th: thumb('ing', x), t: x.name, s: 'per ' + (x.baseWeight || 100) + (x.unit || 'g') + ' · ' + Math.round(x.cal || 0) + ' kcal', run: function () { nav_('library', 'ingredientlibrary'); setTimeout(function () { try { lbOpenIng(x.id); } catch (e) { } }, 380); } }); }); }
+    var ex = []; try { ex = window.wkTplAll ? wkTplAll() : []; } catch (e) { }
+    var ee = pick(ex, qq, function (x) { return x.n + ' ' + (x.g || ''); }, 5);
+    if (ee.length) { out.push({ g: 'Exercises' }); ee.forEach(function (x) { out.push({ th: thumb('ex', x), t: x.n, s: (x.g || '') + (x.t ? ' · ' + x.t : ''), run: function () { nav_('fitness'); setTimeout(function () { try { wkSetView('library'); } catch (e) { } try { dwExOpen(x.key); } catch (e) { } }, 420); } }); }); }
+    var hb = pick(s.habits || [], qq, function (x) { return x.name || x.title; }, 3);
+    if (hb.length) { out.push({ g: 'Habits' }); hb.forEach(function (x) { out.push({ ic: IC.check, t: x.name || x.title, s: 'Open Track', run: function () { nav_('track'); } }); }); }
+    return out;
+  }
+  function renderRes(qy) {
+    var box = $('shRes'); if (!box) return;
+    var rows = build(qy); R = []; var h = '', n = 0;
+    rows.forEach(function (r) {
+      if (r.g) { h += '<div class="sh-g">' + esc(r.g) + '</div>'; return; }
+      R.push(r);
+      h += '<button type="button" class="sh-r" role="option" data-i="' + n + '"><span class="sh-ri' + (r.th ? ' img' : '') + '">' + (r.th || r.ic || '') + '</span><span class="sh-rt"><b>' + esc(r.t) + '</b><small>' + esc(r.s || '') + '</small></span><span class="sh-rk">↵</span></button>'; n++;
+    });
+    if (!R.length) h = '<div class="sh-none"><b>No match for “' + esc(qy) + '”</b><small>Try a meal, exercise or page name.</small></div>';
+    box.innerHTML = h + '<div class="sh-hint"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>Esc</kbd> close</span></div>';
+    posUnderPill(box, 460); SEL = R.length && qy ? 0 : -1; paintSel();
+  }
+  function paintSel() { qa('#shRes .sh-r').forEach(function (b, i) { b.classList.toggle('sel', i === SEL); if (i === SEL) { try { b.scrollIntoView({ block: 'nearest' }); } catch (e) { } } }); }
+  function mv(d) { if (!R.length) return; SEL = (SEL + d + R.length) % R.length; paintSel(); }
+  function go(i) { var r = R[i]; if (!r) return; closeAll(); try { closeMobSidebar(); } catch (e) { } try { r.run(); } catch (e) { console.warn(e); } }
+
+  /* ---- notifications ---- */
+  var ACT = [];
+  (function hookToast() {
+    var t = window.toast; if (typeof t !== 'function' || t.__sh) return;
+    window.toast = function (m) { try { if (m && (!ACT.length || ACT[0].t !== String(m))) { ACT.unshift({ t: String(m), at: Date.now() }); ACT.length = Math.min(ACT.length, 8); setTimeout(dot, 60); } } catch (e) { } return t.apply(this, arguments); };
+    window.toast.__sh = 1;
+  })();
+  function seen() { try { return JSON.parse(ls('fitos_shn') || '{}') || {}; } catch (e) { return {}; } }
+  function derive() {
+    var out = [], s = window.S; if (!s || !s.cfg || !s.today) return out;
+    var d; try { d = getDay(s.today); } catch (e) { return out; }
+    var key = s.today;
+    try {
+      var pend = typeof hbPending === 'function' ? hbPending(s.today) : 0;
+      if ((s.habits || []).length) out.push(pend > 0 ? { id: 'hab' + key + pend, ic: IC.check, tone: 'warn', t: pend + ' habit' + (pend > 1 ? 's' : '') + ' left today', s: 'Keep your streak alive', run: function () { nav_('track'); } } : { id: 'habok' + key, ic: IC.check, tone: 'ok', t: 'All habits done today', s: 'Nice work — see you tomorrow', run: function () { nav_('track'); } });
+    } catch (e) { }
+    var kc = 0, pr = 0; (d.meals || []).forEach(function (m) { kc += +m.kcal || 0; pr += +m.protein || 0; });
+    if (!(d.meals || []).length) out.push({ id: 'meal0' + key, ic: IC.meal, tone: 'warn', t: 'No meals logged yet', s: 'Add one in two taps', run: function () { nav_('library', 'library'); setTimeout(function () { try { dtLogMeal(); } catch (e) { } }, 250); } });
+    else if (s.cfg.calGoal) { var left = Math.round(s.cfg.calGoal - kc); out.push({ id: 'cal' + key + Math.round(kc / 100), ic: IC.meal, tone: left >= 0 ? '' : 'warn', t: left >= 0 ? left + ' kcal left today' : Math.abs(left) + ' kcal over your goal', s: Math.round(kc) + ' / ' + s.cfg.calGoal + ' kcal · ' + Math.round(pr) + 'g protein', run: function () { nav_('library', 'library'); } }); }
+    if (s.cfg.waterGoal) { var gl = d.glasses || 0, wl = s.cfg.waterGoal - gl; out.push(wl > 0 ? { id: 'wat' + key + gl, ic: IC.drop, tone: 'blue', t: wl + ' glass' + (wl > 1 ? 'es' : '') + ' of water to go', s: gl + ' / ' + s.cfg.waterGoal + ' glasses', run: function () { nav_('library', 'library'); setTimeout(function () { try { dtWater(); } catch (e) { } }, 250); } } : { id: 'watok' + key, ic: IC.drop, tone: 'ok', t: 'Water goal reached', s: gl + ' glasses today', run: function () { nav_('library', 'library'); } }); }
+    var ex = d.exercises || []; if (ex.length) { var dn = ex.filter(function (e) { return e.done; }).length; out.push(dn < ex.length ? { id: 'wk' + key + dn, ic: IC.dumb, tone: 'warn', t: (ex.length - dn) + ' exercise' + (ex.length - dn > 1 ? 's' : '') + ' left', s: dn + ' / ' + ex.length + ' done today', run: function () { nav_('fitness'); } } : { id: 'wkok' + key, ic: IC.dumb, tone: 'ok', t: 'Workout complete', s: ex.length + ' exercises done', run: function () { nav_('fitness'); } }); }
+    if ((s.streak || 0) >= 3) out.push({ id: 'st' + s.streak + key, ic: '<span class="sh-em">🔥</span>', tone: 'warn', t: s.streak + '-day streak', s: 'Log something today to keep it going', run: function () { nav_('track'); } });
+    return out;
+  }
+  function unread() { var sn = seen(), n = 0; derive().forEach(function (i) { if (!sn[i.id]) n++; }); ACT.forEach(function (a) { if (!sn['a' + a.at]) n++; }); return n; }
+  function dot() { var n = unread(), b = $('shN'); if (!b) return; b.hidden = !n; b.textContent = n > 9 ? '9+' : n; var bell = $('shBell'); if (bell) bell.classList.toggle('has', !!n); }
+  function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : (m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'); }
+  var NR = [];
+  function renderNotif() {
+    var nf = $('shNotif'), sn = seen(), items = derive(); NR = [];
+    var syncOn = $('syncDot') && $('syncDot').classList.contains('connected');
+    var h = '<div class="sh-nh"><b>Notifications</b><span class="sh-sy' + (syncOn ? ' on' : '') + '"><i></i>' + esc((($('syncTxt') || {}).textContent || (syncOn ? 'Synced' : 'Offline'))) + '</span></div><div class="sh-nb">';
+    h += '<div class="sh-g">Today</div>';
+    if (!items.length) h += '<div class="sh-none"><b>You are all caught up</b><small>Nothing needs your attention right now.</small></div>';
+    items.forEach(function (i) { NR.push(i); h += '<button type="button" class="sh-ni ' + (i.tone || '') + (sn[i.id] ? '' : ' new') + '" data-i="' + (NR.length - 1) + '"><span class="sh-ri">' + i.ic + '</span><span class="sh-rt"><b>' + esc(i.t) + '</b><small>' + esc(i.s) + '</small></span><i class="sh-nd"></i></button>'; });
+    if (ACT.length) { h += '<div class="sh-g">Recent activity</div>'; ACT.forEach(function (a) { h += '<div class="sh-ni act' + (sn['a' + a.at] ? '' : ' new') + '"><span class="sh-ri">' + IC.info + '</span><span class="sh-rt"><b>' + esc(a.t) + '</b><small>' + ago(a.at) + '</small></span><i class="sh-nd"></i></div>'; }); }
+    nf.innerHTML = h + '</div>';
+    qa('.sh-ni[data-i]', nf).forEach(function (b) { b.onclick = function () { var r = NR[+b.getAttribute('data-i')]; closeAll(); if (r) try { r.run(); } catch (e) { } }; });
+  }
+  function toggleNotif() { if (notifOpen) { closeNotif(); return; } closeSearch(); closeMenu(); notifOpen = true; renderNotif(); posUnderPill($('shNotif'), 380); $('shNotif').classList.add('on'); $('shBd').classList.add('on'); $('shPill').classList.add('open', 'nopen'); $('shBell').setAttribute('aria-expanded', 'true');
+    var sn = seen(); derive().forEach(function (i) { sn[i.id] = 1; }); ACT.forEach(function (a) { sn['a' + a.at] = 1; }); var ks = Object.keys(sn); if (ks.length > 200) ks.slice(0, ks.length - 200).forEach(function (k) { delete sn[k]; }); ls('fitos_shn', JSON.stringify(sn)); dot(); }
+  function closeNotif() { notifOpen = false; var n = $('shNotif'); if (n) n.classList.remove('on'); var p = $('shPill'); if (p) { p.classList.remove('nopen'); if (!p.classList.contains('m-open') && !document.activeElement.classList.contains('sh-in')) p.classList.remove('open'); } if (!($('shRes') && $('shRes').classList.contains('on'))) { var b = $('shBd'); if (b) b.classList.remove('on'); } var bl = $('shBell'); if (bl) bl.setAttribute('aria-expanded', 'false'); }
+
+  /* ------------------------------------------------------------------ boot */
+  function keys() {
+    document.addEventListener('keydown', function (e) {
+      var t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+      if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); openSearch(); return; }
+      if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openSearch(); return; }
+      if (e.key === 'Escape') { if ($('shRes') && ($('shRes').classList.contains('on') || notifOpen || ($('shMenu') && $('shMenu').classList.contains('on')))) closeAll(); }
+    });
+    document.addEventListener('click', function (e) {
+      var m = $('shMenu'); if (m && m.classList.contains('on') && !m.contains(e.target) && !$('shProf').contains(e.target)) { closeMenu(); release(); }
+      var dp = $('datePickerPop'); if (dp && dp.classList.contains('sh-dp') && !dp.contains(e.target) && !$('shDateW').contains(e.target)) release();
+    });
+  }
+  function watch() {
+    var mo = new MutationObserver(function () { sync(); });
+    ['dateDisp', 'streakDisp', 'topAvatarEl', 'topUserNameDisp', 'ddProChip', 'syncTxt', 'syncDot'].forEach(function (id) { var e = $(id); if (e) mo.observe(e, { childList: true, characterData: true, subtree: true, attributes: true }); });
+    var dp = $('datePickerPop'); if (dp) new MutationObserver(function () { var m = $('shMenu'); if (!dp.classList.contains('open') && !(m && m.classList.contains('on'))) release(); }).observe(dp, { attributes: true, attributeFilter: ['class'] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    setInterval(function () { sync(); dot(); }, 4000);
+  }
+  function init() {
+    if (!q('.sb-nav') || !q('.topbar-right')) return;
+    reorder(); buildFoot(); buildPill(); bindRail(); keys(); watch(); sync(); dot();
+    setTimeout(measure, 120); setTimeout(measure, 900);
+    window.addEventListener('resize', function () { clearTimeout(init._t); init._t = setTimeout(function () { measure(); var r = $('shRes'); if (r && r.classList.contains('on')) posUnderPill(r, 460); var n = $('shNotif'); if (n && n.classList.contains('on')) posUnderPill(n, 380); }, 120); });
+    if (typeof window.toggleSidebarCollapse === 'function') { var o = window.toggleSidebarCollapse; window.toggleSidebarCollapse = function () { var r = o.apply(this, arguments); var s = sb(); if (s) s.classList.remove('sh-hov'); setTimeout(measure, 420); return r; }; }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    window.__SH = { sync: sync, measure: measure, derive: derive, build: build, open: openSearch, close: closeAll };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+</script>
 </body>
 </html>

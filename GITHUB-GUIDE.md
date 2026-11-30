@@ -616,3 +616,95 @@ Dashboard-এর ইউজার সংখ্যায় এজেন্ট অ
 `marketing-agents-update.zip` → `app/index.html`, `app/sw.js` (cache `fitos-v17`), `tools/…`, `.github/workflows/agents.yml`, `GITHUB-GUIDE.md`, `README.md` রিপোতে বসান → Commit → Ctrl+Shift+R। তারপর (ঙ)-এর ধাপ।
 
 **টেস্ট চেকলিস্ট:** (১) Admin সাইডবারে **Marketing Agents**? (২) Add agent → অ্যাকাউন্ট → personality → Create-এ কয়েক সেকেন্ডে এন্ট্রি জমে (Log দেখুন)? (৩) ওই Gmail দিয়ে অ্যাপে লগইন করলে Dashboard/Diet/Habits/Library ভরা? (৪) Run now দুইবার চাপলে ডুপ্লিকেট হয় না? (৫) Automation setup শেষে পেজে RUNNING?
+
+
+## ২৬. Diet + Workout — দুটো পেজ নতুন করে সাজানো (নতুন)
+
+**১) "Library" এখন "Diet"** — পুরনো Diet পেজ + Meal/Ingredient Library এক জায়গায়। ভেতরে ৩টা ট্যাব: **Today · Meals · Ingredients**।
+- **Today:** ওপরে দিনের তারিখ-স্ট্রিপ, বড় ক্যালোরি রিং (কত খেলেন / কত বাকি) + Protein/Carbs/Fat/Fiber বার। তারপর **সার্চ বার** ("Search meals & ingredients to add…") — লিখলেই meal ও ingredient আসে, প্রতিটার ডানে গোল **+**। খালি রাখলে Recent/Favorite meal-এর ছোট কার্ড, সেখানেও **+**।
+- **Meal + চাপলে** "Log as" sheet (Breakfast/Lunch…)। **Ingredient + চাপলে** ছোট sheet: গ্রাম বদলান (½× 1× 1.5× 2× বাটনও আছে), kcal/macro লাইভ দেখুন, মিল-টাইপ চাপলেই লগ — মোট ২ ট্যাপ।
+- **Today's meals** এখন Breakfast / Lunch / Dinner / Snack গ্রুপে সাজানো (প্রতিটার kcal যোগফল সহ)। প্রতি গ্রুপের **+** চাপলে "Adding to Lunch" ঠিক হয়ে যায় — তখন একের পর এক ফুড যোগ করলে আর টাইপ জিজ্ঞেস করে না (✕ চাপলে বন্ধ)। কার্ডে ছবি, সময়, macro, ingredient chip; চাপলে আগের মতোই edit/delete।
+- নিচে **শেষ ৭ দিনের Calorie intake ও Hydration (পানি) চার্ট** (গোল লাইন = goal; বারে চাপলে সেই দিন খোলে)। পানির পুরো Hydration widget আগের মতোই আছে।
+- লম্বা add-meal ফর্ম এখন **Custom meal** বাটনের পেছনে (শুধু দরকারে)। **Quick add** (শুধু কত kcal) আগের মতো।
+- **Ingredients ট্যাব** এখন Meals-এর মতো কার্ড (মোবাইলে ২, ল্যাপটপে ৪) — ডান-নিচে **+**। Edit/Delete/Copy কার্ড খুলে Detail থেকে।
+
+**২) "Fitness" এখন "Workout"** — শুধু ওয়ার্কআউট। ৫টা ট্যাব: **Today · Plan · Exercises · Progress · History**।
+- **Exercises:** সব এক্সারসাইজ কার্ডে — ছবি, নাম, বডি-পার্ট · টাইপ, sets × reps, ডান-নিচে **+** (আজকের দিনে যোগ)। ওপরে সার্চ + ফিল্টার: All · **★ My exercises (Custom)** · Chest · Back · Shoulders · Biceps … Mobility। কার্ড খুললে "How to", ডিফল্ট sets/reps, **Customize** বাটন।
+- **Customize/New exercise:** নাম, বডি-পার্ট, টাইপ, sets/reps/rest, বর্ণনা, ছবির লিংক — Save করলে **My exercises (Custom)** ফিল্টারে থাকে (ডিফল্ট কার্ড অক্ষত থাকে)।
+- **ডিফল্ট ছবি:** ছবি না দিলে বডি-পার্ট হাইলাইট করা ফিগার দেখায়। আসল ছবি দিতে Admin → **Images** → "Exercises" গ্রুপে (Default + প্রতি বডি-পার্টের ছবি), অথবা Auto-match rule-এ "Exercises only" বেছে নামের শব্দ দিন (যেমন `curl`)।
+- **Plan (Routine):** ৬টা **ডিফল্ট রুটিন** আগে থেকেই আছে — Push, Pull, Leg Day, Cardio & Core, Upper Body, Full Body। সাপ্তাহিক প্ল্যান ডিফল্ট: সোম Push · মঙ্গল Pull · বুধ Legs · বৃহ Cardio&Core · শুক্র Upper · শনি Full Body · রবি Rest। প্রতিদিনের ড্রপডাউনে অন্য রুটিন বা Rest বেছে নিন।
+- **Auto-load (ডিফল্ট চালু):** আজকের দিনে Workout খুললেই আজকের রুটিনের এক্সারসাইজ আপনা-আপনি যোগ হয়ে থাকে — Template থেকে আলাদা করে add করতে হয় না। একবারই লোড হয় (মুছে দিলে আবার আসে না)। Plan ট্যাবের সুইচ থেকে বন্ধ করা যায়।
+- **রুটিন কাস্টমাইজ:** ডিফল্ট রুটিনে **Customize** → এক্সারসাইজ যোগ/মুছা/ওপর-নিচ/sets-reps বদল → Save করলে সেটা **আপনার কপি** হয় এবং প্ল্যান নিজেই ওটা ব্যবহার করে; ↺ চাপলে ডিফল্টে ফেরে। নিজের নতুন রুটিন বা আজকের সেশন "Save today's session" করেও রুটিন বানানো যায়।
+- Today ট্যাবে ওপরে "Today's routine" কার্ড (START ROUTINE / Edit / Change) এবং প্রতিটা এক্সারসাইজের পাশে ছোট ছবি।
+
+**৩) নাম বদল:** সাইডবার/বটম বারে Fitness → **Workout**, Library → **Diet**। ড্যাশবোর্ডের কার্ড, Quick-add, Log+ sheet, পানি-লগ সবকিছু নতুন Diet/Workout পেজে নিয়ে যায়।
+
+**৪) ডাটা:** পুরনো কোনো ডাটা বদলায়নি। নতুন সেটিংস (`wkPlan`, `wkCustom`, `wkRoutines`) আপনার প্রোফাইল ডকে সেভ হয় — **Firestore rules বদলাতে হয় না**।
+
+**আপলোড:** `diet-workout-update.zip` → `app/index.html`, `app/sw.js` (cache `fitos-v18`), `GITHUB-GUIDE.md`, `README.md` রিপোতে বদলান → Commit → Vercel নিজে ডিপ্লয় করবে।
+
+**টেস্ট চেকলিস্ট:** (১) সাইডবারে Workout ও Diet? (২) Diet → Today-তে রিং, সার্চ, গ্রুপ করা meals, ৭ দিনের চার্ট? (৩) সার্চ করে ingredient-এর + → গ্রাম → টাইপ চাপলে লগ? (৪) Workout → Exercises-এ কার্ড + ফিল্টার + Custom? (৫) Plan-এ ৬ রুটিন; আজ Workout খুললে রুটিন আপনা-আপনি লোড?
+
+## ২৭. ব্যাকএন্ড = মূল কন্ট্রোল: Admin → Diet ও Workout, ইউজার শুধু "আসল ইউজারের" ভিউ (নতুন)
+
+**মূল নিয়ম:** মেইন Meal, Ingredient, Exercise, Routine আর ডিফল্ট সাপ্তাহিক প্ল্যান — সব **শুধু Admin Backend** থেকে বানানো/বদলানো যায়। ইউজার এগুলো **শুধু দেখতে ও ব্যবহার করতে** পারে; বদলাতে চাইলে **নিজের কপি (Customize)** বানায় — মূলটা কখনো বদলায় না। **ছবির লিংক দেওয়ার অপশন ইউজারের দিকে আর নেই** — ছবি শুধু ব্যাকএন্ড থেকে।
+
+### ক) Admin → **Diet** (আগের "Ingredient Library" এর জায়গায়)
+- ওপরে ২টা ট্যাব: **Meals** ও **Ingredients**। কার্ড একদম অ্যাপের মতোই (একই সাইজ, ৪:৩ ছবি, একই রং/রিং) — মোবাইলে ২, মাঝারি স্ক্রিনে ৩, বড় স্ক্রিনে ৪ কলাম।
+- **Meals ট্যাব:** সার্চ + টাইপ ফিল্টার (Breakfast/Lunch/Dinner/Snack/Pre/Post-workout)। **+ New meal** চাপলে অ্যাপের মতো sheet খোলে: ওপরে ছবির প্রিভিউ ("Preview · what users see"), নাম, **Image link**, Meal type, **Nutrition facts** (Calories/Protein/Carbs/Fat/Fiber/Omega-3 — লাইভ রিং ঘোরে), **Ingredients** (মেইন ingredient সার্চ করে + চাপলে যোগ, গ্রাম বদলালে নিজে হিসাব), Notes।
+  - "**Calculate from the ingredients**" সুইচ চালু থাকলে ক্যালোরি/ম্যাক্রো ingredient থেকে নিজে হিসাব হয়; বন্ধ করলে হাতে লিখতে পারবেন।
+  - ⚡ **Add starter meals** — এক ক্লিকে ২৩টা রেডি meal (নাস্তা, দুপুর, রাত, স্ন্যাক, প্রি/পোস্ট-ওয়ার্কআউট), হিসাবসহ। ⇪ **Import my meals** — আপনার নিজের অ্যাপ-লাইব্রেরির meal মেইন লাইব্রেরিতে কপি।
+  - কার্ডে টিক দিয়ে একসাথে **CSV / Move to Trash**। ছবি না থাকলে কার্ডে কমলা "No image link" ব্যাজ — কোনটায় ছবি বাকি এক নজরে বোঝা যায়।
+- **Ingredients ট্যাব:** একই কার্ড-ডিজাইন। edit করলে **Image link, Base amount (100g/pcs…), Calories/Protein/Carbs/Fat/Fiber** — রিংসহ লাইভ প্রিভিউ। ⚡ **Add 100 starter ingredients**, ⇪ **Import my library**, সর্ট (A→Z / বেশি ক্যালোরি / বেশি প্রোটিন / ছবি-ছাড়া আগে)।
+- লিংক বসালে ঠিক আছে কিনা সাথে সাথে চেক হয় (✓ Image loads fine / লাল সতর্কতা)। Google Drive/GitHub/Dropbox/Imgur শেয়ার-লিংক নিজে ঠিক হয়ে যায়।
+- ডিলিট = **Trash**-এ যায় (Admin → Trash → **Meals** ট্যাবে), সেখান থেকে Restore করা যায়।
+
+### খ) Admin → **Workout** (আগের "Workout Library" এর জায়গায়)
+- ৩ ট্যাব: **Exercises · Routines · Weekly plan**।
+- **Exercises:** অ্যাপের মতো কার্ড, ফিল্টার: All · ★ Added by me · Hidden · No image · প্রতিটি বডি-পার্ট। 
+  - **বিল্ট-ইন এক্সারসাইজ** (১৪০টা) খুললে: **Image link**, **How to do it** (ভালো গাইড লিখুন), **Hide from users** — নাম/সেটস স্থির থাকে। ↺ Reset চাপলে আবার আগের মতো।
+  - **+ New exercise:** নাম, বডি-পার্ট, টাইপ, কোন কোন মাসল, ডিফল্ট sets/reps/rest, গাইড, Image link — সব ইউজারের Exercises-এ "মেইন" হিসেবে দেখা দেয়।
+- **Routines:** ডিফল্ট ৬টা (Push, Pull, Leg Day, Cardio & Core, Upper, Full Body)। **EDIT**/🗑/**+ New routine** — এক্সারসাইজ যোগ (সার্চ+বডি-পার্ট ফিল্টার), ওপর-নিচ, sets/reps। প্রথম বদলালেই লিস্টটা "আপনার" হয়ে যায়; **↺ Back to built-in six** চাপলে ডিফল্টে ফেরে। সব ইউজার এগুলোকেই "ডিফল্ট রুটিন" হিসেবে দেখে।
+- **Weekly plan:** সোম–রবি প্রতিদিনের রুটিন বেছে **Save weekly plan**। নতুন ইউজাররা এটা দিয়েই শুরু করে; যে ইউজার নিজের প্ল্যান কখনো বদলায়নি সেও নিজে থেকে নতুন প্ল্যানই পায়; যে বদলেছে সে নিজেরটাই রাখে। **Auto-load** সুইচও এখান থেকে।
+
+### গ) ইউজার (ফ্রন্টএন্ড) কী দেখে
+- **Diet → Meals:** ওপরে স্কোপ চিপ **All · My meals · Main meals**। মেইন meal-এ কোণায় **MAIN** ট্যাগ, ♥/ডিলিট/ছবি-এডিট নেই। খুললে নিচে **Customize** (নিজের কপি বানায়, `from` দিয়ে মূলের সাথে লিংক থাকে) ও **Log meal**। নিজের কপি থাকলে "All" ভিউতে মূলটা লুকায়, ডাবল দেখায় না।
+- সার্চ বারে (Diet → Today) লিখলে মেইন meal-ও আসে, এক ট্যাপে লগ হয়।
+- **Ingredients:** মেইন ingredient আগের মতো read-only + Copy।
+- **Workout:** মেইন/বিল্ট-ইন এক্সারসাইজ ও ডিফল্ট রুটিন read-only; Customize করলে "My exercises"/নিজের রুটিন। Customize ফর্মে **ছবির লিংকের ঘর নেই** — কপি আসলটার ছবিই রাখে।
+- ইউজারের নিজের create ফর্ম (My meal / My ingredient / My exercise) থেকেও **Image link ঘর সরানো হয়েছে**।
+
+### ঘ) ডাটা কোথায় থাকে (Firestore) — **rules বদলাতে হবে না**
+- `global/mealLibrary` — মেইন meal; `global/ingredientLibrary` — মেইন ingredient (আগের মতোই); `global/workoutLibrary` — Admin-এর যোগ করা এক্সারসাইজ; `global/workoutConfig` — বিল্ট-ইন এক্সারসাইজের ছবি/গাইড/hide, ডিফল্ট রুটিন, ডিফল্ট সাপ্তাহিক প্ল্যান; `admin/trash` — মোছা জিনিস (নতুন `meals` তালিকা)। সব `global/…` ডক লগইন করা সবাই পড়তে পারে, লিখতে পারে শুধু আপনি (আগের নিয়মেই)।
+- প্রতিটা সেভে Audit Log লেখা হয় (MEAL_CREATED, WORKOUT_ROUTINE_UPDATED, WORKOUT_PLAN_UPDATED…)।
+- "Admin → Images" এর পুরনো ট্যাব আগের মতোই আছে (ডিফল্ট ছবি/অটো-ম্যাচ রুল) — মেইন আইটেমে নিজের ছবি-লিংক থাকলে সেটাই আগে দেখায়, না থাকলে অটো-ম্যাচ।
+
+**আপলোড (একদম সহজ):** `diet-workout-admin-update.zip` খুলুন → GitHub রিপোতে ৪টা ফাইল বদলান: `app/index.html`, `app/sw.js` (cache `fitos-v19`), `GITHUB-GUIDE.md`, `README.md` → **Commit changes** → Vercel নিজে ডিপ্লয় করবে (১-২ মিনিট)। তারপর অ্যাপে একবার রিফ্রেশ।
+
+**প্রথমবার চালানোর ধাপ:** Admin Backend → **Diet** → ⚡ Add starter meals (এবং Ingredients-এ ⚡ Add 100 starter ingredients) → কার্ড খুলে **Image link** বসান → **Workout** → বিল্ট-ইন কার্ডে ছবি/গাইড, Routines/Weekly plan ঠিক করুন।
+
+**টেস্ট চেকলিস্ট:** (১) Admin-এর সাইডবারে "Diet" ও "Workout"? (২) Diet → New meal → ছবি-লিংক + পুষ্টি দিয়ে Save → ইউজার ভিউতে Diet → Meals → Main meals-এ MAIN কার্ড? (৩) সেই কার্ডে Customize → My meals-এ নিজের কপি, মূলটা অক্ষত? (৪) ইউজারের Create ফর্মে ছবির-লিংক ঘর নেই? (৫) Workout → Routines-এ নতুন রুটিন → ইউজারের Plan-এ ডিফল্ট রুটিন হিসেবে দেখা যায়? (৬) Weekly plan বদলে Save → নতুন ইউজারে সেই প্ল্যান?
+
+---
+
+## §28 — নতুন Top bar ও Sidebar (shell v20)
+
+### ক) Top bar — ডানদিকে শুধু একটা pill
+- ডান কোণে এখন **শুধু ২টা আইকন, একটাই pill-এ**: বামে 🔍 **Search**, সবচেয়ে ডানে 🔔 **Notification**। আগের sync, theme, streak, তারিখ, প্রোফাইল — সব এখান থেকে সরে সাইডবারে গেছে।
+- Pill-এ **mouse নিলে (hover)** শুধু সার্চ-বক্সটা **বামদিকে খুলে যায়**; 🔔 যেখানে ছিল সেখানেই থাকে। মোবাইলে 🔍 ট্যাপ করলে সার্চ পুরো বার জুড়ে খোলে।
+- **Search** (শর্টকাট: `Ctrl+K` বা `/`): Pages, Meals (নিজের + Main), Ingredients, Exercises, Habits সব একসাথে খোঁজে। ↑ ↓ দিয়ে ঘুরুন, Enter চাপলে সরাসরি সেই জিনিস খোলে। খালি রাখলে Quick actions (Log a meal, Log water, Workout)।
+- **Notification 🔔:** আজকের অবস্থা থেকে নিজে তৈরি হয় — বাকি habit, কত kcal বাকি, কত গ্লাস পানি বাকি, কয়টা exercise বাকি, streak, আর সাম্প্রতিক কাজের মেসেজ। ট্যাপ করলে সেই পেজে নিয়ে যায়। খুললে "পড়া" হয়ে যায় (লাল সংখ্যা চলে যায়)। ওপরে sync অবস্থাও দেখা যায়।
+
+### খ) বাম Sidebar
+- **না ছুঁলে** আগের মতোই ছোট ভাসমান pill।
+- **Hover করলে** pill-টা **শুধু লম্বা হয়ে পুরো স্ক্রিন-হাইট** নেয় (চওড়া একই থাকে) আর নিচে দেখা যায়: **Profile · Streak (কত দিন) · Theme · Date**।
+  - Profile চাপলে মেনু (Profile & settings, Upgrade, Install, Backend, Log out)।
+  - Theme-এ ট্যাপ = Dark/Light বদল; hover করলে Dark/Light + accent রঙ।
+  - Date চাপলে ক্যালেন্ডার খোলে।
+- ওপরের **☰ বাটনে ক্লিক** করলে আগের মতো **পুরো চওড়া** হয় — সব টাইটেল ও নিচের চারটার নামসহ (আর prev/next দিন তীর)।
+- **ক্রম:** Dashboard → Workout → Diet → Track → Health → Tools; তারপর Profile, Streak, Theme, Date। ক্যাটাগরি (Overview, Daily tracking, Health, Utilities) আছে। বড় করলেও **Tools** নামই দেখায় ("Timer & Stopwatch" নয়)।
+- **মোবাইল/ট্যাবলেট:** মেনু (☰) খুললে ড্রয়ারে Streak, Theme, Date ছোট ৩টা বাটন, নিচে প্রোফাইল কার্ড আগের মতোই।
+
+**আপলোড (একদম সহজ):** `shell-update.zip` খুলুন → GitHub রিপোতে ৪টা ফাইল বদলান: `app/index.html`, `app/sw.js` (cache `fitos-v20`), `GITHUB-GUIDE.md`, `README.md` → **Commit changes** → Vercel ১-২ মিনিটে ডিপ্লয় করবে → অ্যাপে একবার রিফ্রেশ। (Firebase/rules কিছু বদলাতে হবে না।)
+
+**টেস্ট চেকলিস্ট:** (১) ডান কোণে শুধু 🔍 🔔? (২) pill-এ hover → সার্চ বামে খোলে, 🔔 নড়ে না? (৩) `Ctrl+K` → "rice" লিখে Enter? (৪) 🔔 → আজকের তালিকা? (৫) সাইডবারে hover → লম্বা হয় + নিচে Profile/Streak/Theme/Date? (৬) ☰ ক্লিক → চওড়া, টাইটেলসহ, "Tools" নাম? (৭) মোবাইলে ☰ → নিচে Streak/Theme/Date?
